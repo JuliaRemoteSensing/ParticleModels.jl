@@ -1,0 +1,12 @@
+*.jl.cov
+*.jl.*.cov
+*.jl.mem
+Manifest.toml
+docs/build/
+examples/output/
+benchmark/output/
+results/
+*.jld2
+*.h5
+*.vtk
+*.vti

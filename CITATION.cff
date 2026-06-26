@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use ParticleModels.jl, please cite the software and the associated CPC article when available."
+title: "ParticleModels.jl: particle geometry and dielectric preprocessing for electromagnetic scattering"
+type: software
+authors:
+  - family-names: Xiong
+    given-names: Yu
+repository-code: "https://github.com/JuliaRemoteSensing/ParticleModels.jl"
+license: MIT
+version: 0.1.0
+date-released: 2026-06-26
+keywords:
+  - Julia
+  - remote sensing
+  - electromagnetic scattering
+  - effective medium
+  - hydrometeor
+  - T-matrix
