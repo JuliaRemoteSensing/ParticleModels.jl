@@ -15,5 +15,6 @@ makedocs(;
         "Adapters" => "adapters.md",
         "Validation" => "validation.md",
         "Examples" => "examples.md",
+        "API Reference" => "api.md",
     ],
 )
