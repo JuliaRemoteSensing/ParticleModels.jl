@@ -26,6 +26,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     non-overlapping `SnowAggregate` (`ClusterShape`), and universal `ParticleModelShape`
     wrapper for arbitrary irregular snow crystals and inhomogeneous media via `IITM`.
   - Peer-like `recommend_solver(p::Particle, λ; ...)` and `transition_matrix(p::Particle, λ, slv; ...)` methods.
+- **DDA, FDTD, and IGOM solver adapters (`src/adapters/`)**: `to_dda_dipoles`,
+  `export_adda` (single- and multi-material `Nmat`), `export_ddscat`
+  (`shape.dat`), `to_fdtd_grid` (`FDTDGrid` with `eps_real`, `eps_imag`, SI
+  conductivity `sigma`, `material_ids`), and `to_igom_mesh` (`OpticalSurfaceMesh`
+  with verified outward normals, areas, centroids, and divergence-theorem volume).
 - **Extended particle geometries & size distributions (`src/geometry/`, `src/distributions/`)**:
   - `FractalAggregate` (Filippov, Zurita & Rosner 2000 sequential PCA non-overlapping soot/BC fractal aggregates, bridging directly to `TransitionMatrices.ClusterShape`), `radius_of_gyration`, `monomer_positions`.
   - `BeardChuangRaindrop` (Beard & Chuang 1987 / Chuang & Beard 1990 equilibrium raindrop) and `ConicalGraupel` (Wang 1982 / Olson et al. 2016).

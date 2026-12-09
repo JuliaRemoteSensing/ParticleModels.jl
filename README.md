@@ -77,7 +77,9 @@ index normalization (``\operatorname{Im}(m) \ge 0``).
   - Maxwell Garnett, Bruggeman, Looyenga, BMA, EMA, Wiener bounds, Polder–van Santen, Sihvola, Hanai, Rayleigh, and self-consistent ellipsoidal mixing
 - **Spatial Media (`src/media/`)**:
   - `HomogeneousMedium`, `CoreShellMedium`, `LayeredMedium`, `RadialGradientMedium`, `InclusionMedium`, `MeltingParticleMedium`, `TwoLayerMeltingSnowMedium`, `MultiPhaseMeltingSnowMedium`
-- **Export, Validation & Visualization (`src/io/`, `src/validation/`, `src/visualization/`)**:
+- **Solver Adapters, Export, Validation & Visualization (`src/adapters/`, `src/io/`, `src/validation/`, `src/visualization/`)**:
+  - Optional `TransitionMatrices.jl v0.8` extension (`to_transition_matrices_shape`, `recommend_solver`, `transition_matrix`)
+  - DDA exporters (`to_dda_dipoles`, `export_adda`, `export_ddscat`), FDTD structured grid (`to_fdtd_grid`), and outward-oriented IGOM optical surface mesh (`to_igom_mesh`)
   - OBJ, STL, and VTK mesh export; standalone SVG 2D/3D particle, voxel, mesh, and dielectric-curve rendering; mesh-volume, Rayleigh-sphere, and effective-medium endpoint validation helpers.
 
 ## References

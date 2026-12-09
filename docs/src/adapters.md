@@ -55,3 +55,28 @@ the raw branch).
   - Wrapped in `ParticleModelShape <: TransitionMatrices.AbstractShape{Float64, ComplexF64}`
     delegating `refractive_index(s, x)` to `contains` + `epsilon_at`, directly
     solvable with `TransitionMatrices.IITM`.
+
+## DDA Adapters (`ADDA` & `DDSCAT`)
+
+- [`to_dda_dipoles`](@ref) returns a [`DDADipoleModel`](@ref) with integer
+  dipole coordinates, deduplicated material indices, and passive refractive
+  indices.
+- [`export_adda`](@ref) writes standard ADDA 3-column (single-material) or
+  `Nmat=<M>` 4-column (multi-material) shape files.
+- [`export_ddscat`](@ref) writes standard DDSCAT `shape.dat` (`FROM_FILE`)
+  target files.
+
+## FDTD Structured Grid Adapter
+
+- [`to_fdtd_grid`](@ref) returns an [`FDTDGrid`](@ref) with 3D `eps_real`,
+  non-negative `eps_imag`, equivalent SI conductivity `sigma = 2π f ε₀ ε''`
+  (S/m), occupancy `mask`, and deduplicated `material_ids` / `materials` for
+  Meep, gprMax, Lumerical, and Yee-grid solvers.
+
+## IGOM / Physical-Optics Surface Mesh Adapter
+
+- [`to_igom_mesh`](@ref) returns an outward-oriented [`OpticalSurfaceMesh`](@ref)
+  with unit outward `face_normals`, `face_areas`, `face_centroids`,
+  divergence-theorem `volume`, `surface_area`, and passive `refractive_index`.
+  Pair with [`export_obj`](@ref), [`export_stl`](@ref), or [`export_vtk`](@ref)
+  for external ray-tracing codes.
