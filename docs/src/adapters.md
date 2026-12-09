@@ -7,28 +7,48 @@ dependency-light named tuple:
 (shape=(kind=:spheroid, a=..., c=...), epsilon=..., refractive_index=...)
 ```
 
-This keeps the core package loadable without TransitionMatrices.jl installed.
+This keeps the core package loadable without `TransitionMatrices.jl` installed.
 
-## Optional TransitionMatrices.jl Extension
+## Optional `TransitionMatrices.jl` Extension
 
 When `TransitionMatrices.jl` is loaded, the package extension
-`ParticleModelsTransitionMatricesExt` enables:
+`ParticleModelsTransitionMatricesExt` activates automatically so the two
+packages compose like peers without any hard core dependency:
 
 ```julia
 using ParticleModels, TransitionMatrices
 
-p = Particle(Spheroid(1.0, 0.6), HomogeneousMedium(3.0 - 0.1im))
+p = Particle(Spheroid(0.8, 0.5), HomogeneousMedium(3.0 - 0.1im))
 tm_shape = to_transition_matrices_shape(p; frequency=10e9, temperature=273.15)
-input = transition_matrix_input(p; frequency=10e9, temperature=273.15)
+slv = recommend_solver(p, 2π; frequency=10e9, temperature=273.15)
+𝐓 = transition_matrix(p, 2π, slv; frequency=10e9, temperature=273.15)
 ```
 
-Currently supported concrete conversions are:
+### Time-Harmonic Sign Convention
 
-- `Sphere` -> `TransitionMatrices.Spheroid(r, r, m)`
-- `Spheroid` -> `TransitionMatrices.Spheroid(a, c, m)`
-- `Cylinder` -> `TransitionMatrices.Cylinder(r, h, m)`
-- `HexagonalPrism` -> `TransitionMatrices.Prism(6, side, h, m)`
+`TransitionMatrices.jl` follows Mishchenko's ``e^{-i\omega t}`` convention,
+where passive absorbing media have ``\operatorname{Im}(m) \ge 0``. Because
+engineering dielectric models in `ParticleModels.jl` often express passive
+losses with ``\operatorname{Im}(\varepsilon) \le 0``,
+`to_transition_matrices_shape` normalizes passive refractive indices to
+`complex(real(m), abs(imag(m)))` by default (pass `passive=false` to preserve
+the raw branch).
 
-More complex random, aggregate, dendritic, and Voronoi shapes continue to return
-mesh-rich named tuples through `to_transition_matrices`; these are intended for
-future IITM/arbitrary-shape extension work.
+### Supported Shape & Medium Conversions
+
+- Homogeneous analytic shapes:
+  - `Sphere` -> `TransitionMatrices.Spheroid(r, r, m)`
+  - `Spheroid` -> `TransitionMatrices.Spheroid(a, c, m)`
+  - `Ellipsoid` -> `TransitionMatrices.SuperEllipsoid(a, b, c, 2.0, 2.0, m)`
+  - `Cylinder` -> `TransitionMatrices.Cylinder(r, h, m)`
+  - `HexagonalPrism` -> `TransitionMatrices.Prism(6, basal_radius, h, m)`
+- Multi-interface & aggregate models (`TransitionMatrices.jl >= 0.8`):
+  - `Sphere` / `Spheroid` with `CoreShellMedium` -> `TransitionMatrices.CoreShellShape`
+  - Non-overlapping homogeneous `SnowAggregate` -> `TransitionMatrices.ClusterShape`
+- Universal fallback for all other shapes and inhomogeneous media
+  (`GaussianRandomSphere`, `BulletRosette`, `DendriteSnowflake`,
+  `MeltingSnowflake`, `RadialGradientMedium`, `LayeredMedium`,
+  `InclusionMedium`, overlapping aggregates, etc.):
+  - Wrapped in `ParticleModelShape <: TransitionMatrices.AbstractShape{Float64, ComplexF64}`
+    delegating `refractive_index(s, x)` to `contains` + `epsilon_at`, directly
+    solvable with `TransitionMatrices.IITM`.

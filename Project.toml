@@ -1,10 +1,10 @@
 name = "ParticleModels"
 uuid = "a77e4914-8514-4beb-ad88-b7b850cc6d59"
 authors = ["Yu Xiong <xiongyuup@163.com>", "JuliaRemoteSensing contributors"]
-version = "0.1.0"
+version = "0.2.0"
 
 [compat]
-TransitionMatrices = "0.6"
+TransitionMatrices = "0.6, 0.7, 0.8"
 julia = "1.10"
 
 [weakdeps]

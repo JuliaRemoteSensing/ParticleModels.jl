@@ -4,30 +4,88 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   transitionmatrices-extension:
+    name: TransitionMatrices Ext - Julia ${{ matrix.version }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        version:
+          - '1.10'
+          - '1'
     steps:
       - uses: actions/checkout@v4
       - uses: julia-actions/setup-julia@v2
         with:
-          version: '1.10'
+          version: ${{ matrix.version }}
       - uses: julia-actions/cache@v2
       - name: Test optional TransitionMatrices integration
         run: |
           julia -e '
-            using Pkg
+            using Pkg, Test
             Pkg.activate(; temp=true)
             Pkg.develop(PackageSpec(path=pwd()))
             Pkg.add("TransitionMatrices")
             using ParticleModels, TransitionMatrices
-            p = ParticleModels.Particle(
-                ParticleModels.Spheroid(1.0, 0.6),
+
+            λ = 2π
+
+            # 1. Passive e^{-iωt} sign normalization (Im(ε) < 0 -> Im(m) > 0 -> Cext > Csca > 0)
+            p_sph = ParticleModels.Particle(
+                ParticleModels.Spheroid(0.8, 0.5),
                 ParticleModels.HomogeneousMedium(3.0 - 0.1im),
             )
-            s = ParticleModels.to_transition_matrices_shape(p; frequency=10e9, temperature=273.15)
-            input = ParticleModels.transition_matrix_input(p; frequency=10e9, temperature=273.15)
-            @assert s isa TransitionMatrices.Spheroid
-            @assert input.solver_package == :TransitionMatrices
+            s_sph = ParticleModels.to_transition_matrices_shape(p_sph; frequency=10e9, temperature=273.15)
+            @test s_sph isa TransitionMatrices.Spheroid
+            @test imag(s_sph.m) > 0
+            T_sph = TransitionMatrices.transition_matrix(p_sph, λ, TransitionMatrices.EBCM(5, 32);
+                frequency=10e9, temperature=273.15)
+            @test TransitionMatrices.extinction_cross_section(T_sph, λ) >
+                  TransitionMatrices.scattering_cross_section(T_sph, λ) > 0
+
+            # 2. Ellipsoid -> SuperEllipsoid
+            p_ell = ParticleModels.Particle(
+                ParticleModels.Ellipsoid(0.6, 0.5, 0.4),
+                ParticleModels.HomogeneousMedium(2.25 - 0.04im),
+            )
+            s_ell = ParticleModels.to_transition_matrices_shape(p_ell)
+            @test s_ell isa TransitionMatrices.SuperEllipsoid
+            @test imag(s_ell.m) > 0
+
+            # 3. CoreShellMedium -> CoreShellShape (on TransitionMatrices >= 0.8)
+            p_cs = ParticleModels.Particle(
+                ParticleModels.Sphere(0.8),
+                ParticleModels.CoreShellMedium(3.1 - 0.02im, 2.0 - 0.01im; core_radius=0.4),
+            )
+            s_cs = ParticleModels.to_transition_matrices_shape(p_cs)
+            if isdefined(TransitionMatrices, :CoreShellShape)
+                @test s_cs isa TransitionMatrices.CoreShellShape
+            end
+
+            # 4. Non-overlapping SnowAggregate -> ClusterShape (on TransitionMatrices >= 0.8)
+            p_agg = ParticleModels.Particle(
+                ParticleModels.SnowAggregate([ParticleModels.Sphere(0.3),
+                    ParticleModels.translate(ParticleModels.Sphere(0.3), (1.0, 0.0, 0.0))], 1),
+                ParticleModels.HomogeneousMedium(2.25 - 0.02im),
+            )
+            s_agg = ParticleModels.to_transition_matrices_shape(p_agg)
+            if isdefined(TransitionMatrices, :ClusterShape)
+                @test s_agg isa TransitionMatrices.ClusterShape
+            end
+
+            # 5. Universal ParticleModelShape wrapper for inhomogeneous / irregular particles
+            p_grad = ParticleModels.Particle(
+                ParticleModels.Sphere(0.5),
+                ParticleModels.RadialGradientMedium(3.0 - 0.05im, 2.0 - 0.01im; radius=0.5),
+            )
+            s_grad = ParticleModels.to_transition_matrices_shape(p_grad)
+            @test s_grad isa TransitionMatrices.AbstractShape
+            T_grad = TransitionMatrices.transition_matrix(p_grad, λ, TransitionMatrices.IITM(2, 6, 8, 8))
+            @test TransitionMatrices.scattering_cross_section(T_grad, λ) > 0
+
+            input = ParticleModels.transition_matrix_input(p_sph; frequency=10e9, temperature=273.15)
+            @test input.solver_package == :TransitionMatrices
           '
