@@ -91,6 +91,15 @@ _homogeneous_shape(shape::ParticleModels.Cylinder, m::ComplexF64) =
 _homogeneous_shape(shape::ParticleModels.HexagonalPrism, m::ComplexF64) =
     TransitionMatrices.Prism(6, shape.basal_radius, shape.height, m)
 
+_homogeneous_shape(shape::ParticleModels.ChebyshevParticle, m::ComplexF64) =
+    TransitionMatrices.Chebyshev(shape.r0, shape.epsilon, shape.n, m)
+
+_homogeneous_shape(shape::ParticleModels.SuperSpheroid, m::ComplexF64) =
+    TransitionMatrices.SuperSpheroid(shape.a, shape.c, shape.n, m)
+
+_homogeneous_shape(shape::ParticleModels.HexagonalBullet, m::ComplexF64) =
+    TransitionMatrices.Bullet(6, shape.basal_radius, shape.column_length, shape.tip_length, m)
+
 _homogeneous_shape(::ParticleModels.AbstractParticleShape, ::ComplexF64) = nothing
 
 function ParticleModels._to_transition_matrices_shape_ext(::Module,
@@ -98,10 +107,24 @@ function ParticleModels._to_transition_matrices_shape_ext(::Module,
         frequency::Real=0.0, temperature::Real=293.15,
         epsilon_medium::Number=1.0 + 0im, passive::Bool=true) where
         {S<:Union{ParticleModels.Sphere,ParticleModels.Spheroid,ParticleModels.Ellipsoid,
-            ParticleModels.Cylinder,ParticleModels.HexagonalPrism}}
+            ParticleModels.Cylinder,ParticleModels.HexagonalPrism,
+            ParticleModels.ChebyshevParticle,ParticleModels.SuperSpheroid,
+            ParticleModels.HexagonalBullet}}
     m = _relative_refractive_index(particle; frequency=frequency,
         temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
     return _homogeneous_shape(particle.shape, m)
+end
+
+function ParticleModels._to_transition_matrices_shape_ext(::Module,
+        particle::ParticleModels.Particle{<:ParticleModels.FractalAggregate,<:ParticleModels.HomogeneousMedium};
+        frequency::Real=0.0, temperature::Real=293.15,
+        epsilon_medium::Number=1.0 + 0im, passive::Bool=true)
+    m = _relative_refractive_index(particle; frequency=frequency,
+        temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
+    a = particle.shape.monomer_radius
+    sp = TransitionMatrices.Spheroid(a, a, m)
+    shapes = fill(sp, length(particle.shape.positions))
+    return TransitionMatrices.ClusterShape(shapes, copy(particle.shape.positions))
 end
 
 # ── Core-shell spheres & spheroids ────────────────────────────────────────────

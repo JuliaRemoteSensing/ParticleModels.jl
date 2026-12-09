@@ -42,9 +42,12 @@ the raw branch).
   - `Ellipsoid` -> `TransitionMatrices.SuperEllipsoid(a, b, c, 2.0, 2.0, m)`
   - `Cylinder` -> `TransitionMatrices.Cylinder(r, h, m)`
   - `HexagonalPrism` -> `TransitionMatrices.Prism(6, basal_radius, h, m)`
-- Multi-interface & aggregate models (`TransitionMatrices.jl >= 0.8`):
+  - `ChebyshevParticle` -> `TransitionMatrices.Chebyshev(r0, epsilon, n, m)`
+  - `SuperSpheroid` -> `TransitionMatrices.SuperSpheroid(a, c, n, m)`
+  - `HexagonalBullet` -> `TransitionMatrices.Bullet(6, basal_radius, column_length, tip_length, m)`
+- Multi-interface & cluster models (`TransitionMatrices.jl >= 0.8`):
   - `Sphere` / `Spheroid` with `CoreShellMedium` -> `TransitionMatrices.CoreShellShape`
-  - Non-overlapping homogeneous `SnowAggregate` -> `TransitionMatrices.ClusterShape`
+  - `FractalAggregate` & non-overlapping homogeneous `SnowAggregate` -> `TransitionMatrices.ClusterShape`
 - Universal fallback for all other shapes and inhomogeneous media
   (`GaussianRandomSphere`, `BulletRosette`, `DendriteSnowflake`,
   `MeltingSnowflake`, `RadialGradientMedium`, `LayeredMedium`,

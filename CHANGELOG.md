@@ -26,6 +26,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
     non-overlapping `SnowAggregate` (`ClusterShape`), and universal `ParticleModelShape`
     wrapper for arbitrary irregular snow crystals and inhomogeneous media via `IITM`.
   - Peer-like `recommend_solver(p::Particle, λ; ...)` and `transition_matrix(p::Particle, λ, slv; ...)` methods.
+- **Extended particle geometries & size distributions (`src/geometry/`, `src/distributions/`)**:
+  - `FractalAggregate` (Filippov, Zurita & Rosner 2000 sequential PCA non-overlapping soot/BC fractal aggregates, bridging directly to `TransitionMatrices.ClusterShape`), `radius_of_gyration`, `monomer_positions`.
+  - `BeardChuangRaindrop` (Beard & Chuang 1987 / Chuang & Beard 1990 equilibrium raindrop) and `ConicalGraupel` (Wang 1982 / Olson et al. 2016).
+  - `ChebyshevParticle`, `SuperSpheroid` (Lin & Bi 2018), `HexagonalBullet`, and `HollowHexagonalColumn` (Yang et al. 2013) with 1:1 `TransitionMatrices.jl` conversions.
+  - `ExponentialPSD` (+ `marshall_palmer_psd`), `GammaPSD`, and `LogNormalPSD` with analytic `pdf`, `cdf`, `moment`, `mean_diameter`, `effective_radius`, `total_number`, and `size_quadrature`.
 - **Core particle modeling library**: analytic, stochastic (`GaussianRandomSphere`,
   `RandomHarmonicParticle`, rough shapes), fractal (`KochIrregularParticle`),
   hydrometeor & snow-crystal geometries (`src/geometry/`); 11 effective-medium

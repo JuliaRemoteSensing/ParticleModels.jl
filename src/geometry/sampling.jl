@@ -51,6 +51,21 @@ _mesh_from_latlon(a, b, c; resolution=:medium) = begin
         _latlon_faces(ntheta, nphi))
 end
 
+function _star_shaped_mesh(rfn, ntheta::Int, nphi::Int)
+    points = Point3[]
+    sizehint!(points, (ntheta + 1) * nphi)
+    for itheta in 0:ntheta
+        theta = π * itheta / ntheta
+        st, ct = sin(theta), cos(theta)
+        for iphi in 0:(nphi - 1)
+            phi = 2π * iphi / nphi
+            r = Float64(rfn(theta, phi))
+            push!(points, (r * st * cos(phi), r * st * sin(phi), r * ct))
+        end
+    end
+    return SurfaceMesh(points, _latlon_faces(ntheta, nphi))
+end
+
 function _radial_normals(points)
     return [_normalize3(p) for p in points]
 end

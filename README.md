@@ -61,10 +61,13 @@ index normalization (``\operatorname{Im}(m) \ge 0``).
 ## Features
 
 - **Particle Geometries (`src/geometry/`)**:
-  - Analytic shapes: `Sphere`, `Spheroid`, `Ellipsoid`, `Cylinder`, `HexagonalPrism`
-  - Stochastic & fractal shapes: `GaussianRandomSphere`, `RandomHarmonicParticle`, `RoughSpheroid`, `RoughHexagonalPrism`, `KochIrregularParticle`
-  - Hydrometeors & polyhedra: `SnowAggregate`, `MeltingSnowflake`, `SquarePyramid`, `PyramidStackParticle`, `BulletRosette`, `SectorSnowflake`, `DendriteSnowflake`, `VoronoiIrregularAggregate`
+  - Analytic & aerosol shapes: `Sphere`, `Spheroid`, `Ellipsoid`, `Cylinder`, `HexagonalPrism`, `ChebyshevParticle`, `SuperSpheroid`, `HexagonalBullet`, `HollowHexagonalColumn`
+  - Precipitation hydrometeors: `BeardChuangRaindrop` (equilibrium flat-bottom raindrop), `ConicalGraupel`
+  - Stochastic & fractal shapes: `GaussianRandomSphere`, `RandomHarmonicParticle`, `RoughSpheroid`, `RoughHexagonalPrism`, `KochIrregularParticle`, `FractalAggregate` (Filippov et al. 2000 non-overlapping soot/BC fractal aggregates)
+  - Snow crystals & polyhedra: `SnowAggregate`, `MeltingSnowflake`, `SquarePyramid`, `PyramidStackParticle`, `BulletRosette`, `SectorSnowflake`, `DendriteSnowflake`, `VoronoiIrregularAggregate`
   - Rigid transforms (`rescale`, `rotate`, `translate`), surface sampling, triangulation (`to_mesh`), and 3D `VoxelGrid` voxelization
+- **Particle Size Distributions (`src/distributions/`)**:
+  - `ExponentialPSD` (+ `marshall_palmer_psd`), `GammaPSD`, `LogNormalPSD` with analytic `pdf`, `cdf`, `moment`, `mean_diameter`, `effective_radius`, `total_number`, and `size_quadrature`
 - **Physical Dielectrics (`src/dielectrics/`)**:
   - Analytical dispersion & tables: `ConstantPermittivity`, `AirPermittivity`, `SingleDebyeModel`, `DoubleDebyeModel`, `ColeColeModel`, `HavriliakNegamiModel`, `DrudeModel`, `LorentzModel`, `DrudeLorentzModel`, `TabulatedPermittivity`
   - Water & ocean: `WaterPermittivity` (Liebe, Hufford & Manabe 1991 / ITU-R P.840-7), `MeissnerWentzWaterPermittivity` (Meissner & Wentz 2004/2012 pure & saline seawater), `TurnerKneifelCadedduWaterPermittivity` (TKC 2016 supercooled cloud water)

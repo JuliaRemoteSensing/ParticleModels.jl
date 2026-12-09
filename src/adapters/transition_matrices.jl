@@ -98,6 +98,42 @@ function _tm_shape_parameters(shape::VoronoiIrregularAggregate)
         mesh=to_mesh(shape; resolution=:low))
 end
 
+function _tm_shape_parameters(shape::ChebyshevParticle)
+    return (kind=:chebyshev, r0=shape.r0, epsilon=shape.epsilon, n=shape.n)
+end
+
+function _tm_shape_parameters(shape::SuperSpheroid)
+    return (kind=:super_spheroid, a=shape.a, c=shape.c, n=shape.n)
+end
+
+function _tm_shape_parameters(shape::HexagonalBullet)
+    return (kind=:hexagonal_bullet, basal_radius=shape.basal_radius,
+        column_length=shape.column_length, tip_length=shape.tip_length)
+end
+
+function _tm_shape_parameters(shape::HollowHexagonalColumn)
+    return (kind=:mesh, model=:hollow_hexagonal_column,
+        basal_radius=shape.basal_radius, height=shape.height,
+        cavity_depth=shape.cavity_depth, mesh=to_mesh(shape))
+end
+
+function _tm_shape_parameters(shape::BeardChuangRaindrop)
+    return (kind=:star_shaped, model=:beard_chuang_raindrop,
+        equiv_radius=shape.equiv_radius, diameter_mm=shape.diameter_mm,
+        coeffs=shape.coeffs)
+end
+
+function _tm_shape_parameters(shape::ConicalGraupel)
+    return (kind=:star_shaped, model=:conical_graupel,
+        radius=shape.radius, height=shape.height)
+end
+
+function _tm_shape_parameters(shape::FractalAggregate)
+    return (kind=:cluster, model=:fractal_aggregate,
+        monomer_radius=shape.monomer_radius, positions=copy(shape.positions),
+        fractal_dimension=shape.fractal_dimension, prefactor=shape.prefactor)
+end
+
 """
     to_transition_matrices(particle; frequency, temperature)
 

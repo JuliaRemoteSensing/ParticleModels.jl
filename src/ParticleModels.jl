@@ -59,6 +59,7 @@ Particle(shape::S, medium::M; metadata=Dict{Symbol,Any}()) where
     Particle{S,M}(shape, medium, Dict{Symbol,Any}(metadata))
 
 include("geometry/index.jl")
+include("distributions/index.jl")
 include("dielectrics/index.jl")
 include("media/base.jl")
 include("mixing/index.jl")
@@ -89,6 +90,13 @@ export AbstractParticleShape,
        RoughSpheroid,
        RoughHexagonalPrism,
        KochIrregularParticle,
+       FractalAggregate,
+       BeardChuangRaindrop,
+       ConicalGraupel,
+       ChebyshevParticle,
+       SuperSpheroid,
+       HexagonalBullet,
+       HollowHexagonalColumn,
        SnowAggregate,
        MeltingSnowflake,
        SquarePyramid,
@@ -100,6 +108,20 @@ export AbstractParticleShape,
        ScaledShape,
        RotatedShape,
        TranslatedShape,
+       AbstractSizeDistribution,
+       ExponentialPSD,
+       GammaPSD,
+       LogNormalPSD,
+       marshall_palmer_psd,
+       pdf,
+       cdf,
+       moment,
+       total_number,
+       mean_diameter,
+       effective_radius,
+       size_quadrature,
+       monomer_positions,
+       radius_of_gyration,
        ConstantPermittivity,
        AirPermittivity,
        SingleDebyeModel,
