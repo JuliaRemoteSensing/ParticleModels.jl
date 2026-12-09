@@ -1,5 +1,5 @@
 """
-    IcePermittivity(; convention=:exp_plus_iwt)
+    IcePermittivity(; convention=:exp_minus_iwt)
 
 Frequency- and temperature-dependent complex relative permittivity of pure
 hexagonal ice Ih using the microwave model of Mätzler (2006, *Thermal Microwave
@@ -11,7 +11,7 @@ Valid for `10 MHz <= f <= 300 GHz` and `20 K <= T <= 273.16 K`. Evaluates
 """
 struct IcePermittivity <: AbstractDielectricModel
     convention::Symbol
-    IcePermittivity(; convention::Symbol=:exp_plus_iwt) =
+    IcePermittivity(; convention::Symbol=:exp_minus_iwt) =
         new(_check_time_convention(convention))
 end
 
@@ -34,7 +34,7 @@ function epsilon(model::IcePermittivity, frequency::Real, temperature::Real)
 end
 
 """
-    HuffordIcePermittivity(; convention=:exp_plus_iwt)
+    HuffordIcePermittivity(; convention=:exp_minus_iwt)
 
 Pure ice complex relative permittivity model of Hufford (1991, *Int. J. Infrared
 Millimeter Waves* **12**(7), 677–682) with Mätzler & Wegmüller (1987) real part
@@ -43,7 +43,7 @@ Millimeter Waves* **12**(7), 677–682) with Mätzler & Wegmüller (1987) real p
 """
 struct HuffordIcePermittivity <: AbstractDielectricModel
     convention::Symbol
-    HuffordIcePermittivity(; convention::Symbol=:exp_plus_iwt) =
+    HuffordIcePermittivity(; convention::Symbol=:exp_minus_iwt) =
         new(_check_time_convention(convention))
 end
 

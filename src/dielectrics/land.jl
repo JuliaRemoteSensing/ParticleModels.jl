@@ -1,7 +1,7 @@
 """
     DobsonSoilPermittivity(volumetric_moisture; sand_fraction=0.5, clay_fraction=0.2,
                            bulk_density=1.4, particle_density=2.66,
-                           water=WaterPermittivity(), convention=:exp_plus_iwt)
+                           water=WaterPermittivity(), convention=:exp_minus_iwt)
 
 Semi-empirical microwave dielectric mixing model for moist soils of Dobson et al.
 (1985, *IEEE Trans. Geosci. Remote Sens.* **GE-23**(1), 35–46) with the
@@ -27,7 +27,7 @@ struct DobsonSoilPermittivity{W<:AbstractDielectricModel} <: AbstractDielectricM
     function DobsonSoilPermittivity(volumetric_moisture::Real;
             sand_fraction::Real=0.5, clay_fraction::Real=0.2,
             bulk_density::Real=1.4, particle_density::Real=2.66,
-            water::W=WaterPermittivity(), convention::Symbol=:exp_plus_iwt) where
+            water::W=WaterPermittivity(), convention::Symbol=:exp_minus_iwt) where
             {W<:AbstractDielectricModel}
         mv = Float64(volumetric_moisture)
         S = Float64(sand_fraction)
@@ -91,7 +91,7 @@ end
 
 """
     UlabyElRayesVegetationPermittivity(gravimetric_moisture; conductivity=1.27,
-                                       convention=:exp_plus_iwt)
+                                       convention=:exp_minus_iwt)
 
 Debye–Cole dual-dispersion microwave dielectric model for vegetation material
 (leaves, stalks, trunks) of Ulaby & El-Rayes (1987, *IEEE Trans. Geosci. Remote
@@ -107,7 +107,7 @@ struct UlabyElRayesVegetationPermittivity <: AbstractDielectricModel
     conductivity::Float64
     convention::Symbol
     function UlabyElRayesVegetationPermittivity(gravimetric_moisture::Real;
-            conductivity::Real=1.27, convention::Symbol=:exp_plus_iwt)
+            conductivity::Real=1.27, convention::Symbol=:exp_minus_iwt)
         mg = Float64(gravimetric_moisture)
         sig = Float64(conductivity)
         (isfinite(mg) && 0.0 <= mg <= 0.7) ||

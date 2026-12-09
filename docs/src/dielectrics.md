@@ -36,12 +36,16 @@ where `frequency` is in Hz and `temperature` is in K.
 
 ## Time-Harmonic Sign Convention
 
-By default, frequency-dependent models use the engineering ``e^{+i\omega t}``
-convention (``\varepsilon = \varepsilon' - i\varepsilon''``, ``\operatorname{Im}\varepsilon \le 0``).
-Pass `convention=:exp_minus_iwt` to obtain the physics ``e^{-i\omega t}`` sign
-(``\varepsilon' + i\varepsilon''``). When converting to `TransitionMatrices.jl`
-via [`to_transition_matrices_shape`](@ref), passive refractive indices are
-automatically normalized to ``\operatorname{Im}(m) \ge 0``.
+By default, all frequency-dependent models use the physics ``e^{-i\omega t}``
+convention (``\varepsilon = \varepsilon' + i\varepsilon''``,
+``\operatorname{Im}\varepsilon \ge 0``, ``\operatorname{Im}(m) \ge 0``),
+matching `TransitionMatrices.jl`, ADDA, DDSCAT, IGOM, SMRT, and PAMTRA.
+Pass `convention=:exp_plus_iwt` to obtain the engineering ``e^{+i\omega t}``
+sign (``\varepsilon' - i\varepsilon''``). All solver adapters
+([`to_transition_matrices_shape`](@ref), [`to_dda_dipoles`](@ref),
+[`to_igom_mesh`](@ref)) also normalize passive refractive indices to
+``\operatorname{Im}(m) \ge 0`` by default (`passive=true`) for safety even when
+user-supplied `ConstantPermittivity` values carry negative imaginary parts.
 
 ## Conversion Utilities
 

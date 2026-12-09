@@ -17,8 +17,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `IcePermittivity` (Mätzler 2006 / ITU-R P.527-6), `HuffordIcePermittivity`
   (Hufford 1991 / 1 THz), `SnowPermittivity` (dry & wet snow),
   `DobsonSoilPermittivity` (Dobson 1985 / Peplinski 1995), and
-  `UlabyElRayesVegetationPermittivity` (Ulaby & El-Rayes 1987), all supporting
-  explicit `:exp_plus_iwt` / `:exp_minus_iwt` time-harmonic conventions.
+  `UlabyElRayesVegetationPermittivity` (Ulaby & El-Rayes 1987), defaulting to
+  the physics `e^{-iωt}` convention (`Im(ε) >= 0`, `Im(m) >= 0`, matching
+  `TransitionMatrices.jl`, ADDA, DDSCAT, and IGOM) with optional
+  `convention=:exp_plus_iwt`.
 - **`TransitionMatrices.jl v0.8` package extension (`ext/ParticleModelsTransitionMatricesExt.jl`)**:
   - Passive `e^{-iωt}` refractive-index normalization (`Im(m) >= 0`, opt-out via `passive=false`).
   - Concrete conversions for `Sphere`, `Spheroid`, `Ellipsoid` (`SuperEllipsoid`),

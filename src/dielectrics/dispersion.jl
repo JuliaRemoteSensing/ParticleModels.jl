@@ -1,5 +1,5 @@
 """
-    ColeColeModel(eps_s, eps_inf, f_relax, alpha; convention=:exp_plus_iwt)
+    ColeColeModel(eps_s, eps_inf, f_relax, alpha; convention=:exp_minus_iwt)
 
 Cole–Cole broadened relaxation model:
 ``\\varepsilon(f) = \\varepsilon_\\infty + \\frac{\\varepsilon_s - \\varepsilon_\\infty}{1 + (\\pm i f / f_{\\mathrm{relax}})^{1 - \\alpha}}``
@@ -13,7 +13,7 @@ struct ColeColeModel <: AbstractDielectricModel
     alpha::Float64
     convention::Symbol
     function ColeColeModel(eps_s::Real, eps_inf::Real, f_relax::Real, alpha::Real;
-            convention::Symbol=:exp_plus_iwt)
+            convention::Symbol=:exp_minus_iwt)
         es, ei, fr, a = Float64(eps_s), Float64(eps_inf), Float64(f_relax), Float64(alpha)
         (isfinite(es) && es > 0) || throw(ArgumentError("eps_s must be finite and positive"))
         (isfinite(ei) && ei > 0) || throw(ArgumentError("eps_inf must be finite and positive"))
@@ -33,7 +33,7 @@ function epsilon(model::ColeColeModel, frequency::Real, temperature::Real)
 end
 
 """
-    HavriliakNegamiModel(eps_s, eps_inf, f_relax, alpha, beta; convention=:exp_plus_iwt)
+    HavriliakNegamiModel(eps_s, eps_inf, f_relax, alpha, beta; convention=:exp_minus_iwt)
 
 Havriliak–Negami generalized dielectric relaxation model:
 ``\\varepsilon(f) = \\varepsilon_\\infty + \\frac{\\varepsilon_s - \\varepsilon_\\infty}{\\left[1 + (\\pm i f / f_{\\mathrm{relax}})^{1 - \\alpha}\\right]^\\beta}``
@@ -48,7 +48,7 @@ struct HavriliakNegamiModel <: AbstractDielectricModel
     beta::Float64
     convention::Symbol
     function HavriliakNegamiModel(eps_s::Real, eps_inf::Real, f_relax::Real,
-            alpha::Real, beta::Real; convention::Symbol=:exp_plus_iwt)
+            alpha::Real, beta::Real; convention::Symbol=:exp_minus_iwt)
         es, ei, fr = Float64(eps_s), Float64(eps_inf), Float64(f_relax)
         a, b = Float64(alpha), Float64(beta)
         (isfinite(es) && es > 0) || throw(ArgumentError("eps_s must be finite and positive"))
@@ -70,7 +70,7 @@ function epsilon(model::HavriliakNegamiModel, frequency::Real, temperature::Real
 end
 
 """
-    DrudeModel(eps_inf, f_p, gamma; convention=:exp_plus_iwt)
+    DrudeModel(eps_inf, f_p, gamma; convention=:exp_minus_iwt)
 
 Free-electron Drude dispersion model for metals, plasmonic nanoparticles, and
 conductive carbon:
@@ -83,7 +83,7 @@ struct DrudeModel <: AbstractDielectricModel
     gamma::Float64
     convention::Symbol
     function DrudeModel(eps_inf::Real, f_p::Real, gamma::Real;
-            convention::Symbol=:exp_plus_iwt)
+            convention::Symbol=:exp_minus_iwt)
         ei, fp, g = Float64(eps_inf), Float64(f_p), Float64(gamma)
         (isfinite(ei) && ei > 0) || throw(ArgumentError("eps_inf must be finite and positive"))
         (isfinite(fp) && fp > 0) || throw(ArgumentError("f_p must be finite and positive"))
@@ -101,7 +101,7 @@ function epsilon(model::DrudeModel, frequency::Real, temperature::Real)
 end
 
 """
-    LorentzModel(eps_inf, oscillators; convention=:exp_plus_iwt)
+    LorentzModel(eps_inf, oscillators; convention=:exp_minus_iwt)
 
 Multi-oscillator Lorentz dispersion model for optical/IR dielectric resonances
 and mineral dust vibrational bands:
@@ -114,7 +114,7 @@ struct LorentzModel <: AbstractDielectricModel
     eps_inf::Float64
     oscillators::Vector{NTuple{3,Float64}}
     convention::Symbol
-    function LorentzModel(eps_inf::Real, oscillators; convention::Symbol=:exp_plus_iwt)
+    function LorentzModel(eps_inf::Real, oscillators; convention::Symbol=:exp_minus_iwt)
         ei = Float64(eps_inf)
         (isfinite(ei) && ei > 0) || throw(ArgumentError("eps_inf must be finite and positive"))
         oscs = NTuple{3,Float64}[]
@@ -142,7 +142,7 @@ function epsilon(model::LorentzModel, frequency::Real, temperature::Real)
 end
 
 """
-    DrudeLorentzModel(eps_inf, f_p, gamma_d, oscillators; convention=:exp_plus_iwt)
+    DrudeLorentzModel(eps_inf, f_p, gamma_d, oscillators; convention=:exp_minus_iwt)
 
 Combined Drude–Lorentz dispersion model pairing a free-electron [`DrudeModel`](@ref)
 term with bound interband [`LorentzModel`](@ref) oscillators (e.g., noble metals,
@@ -152,7 +152,7 @@ struct DrudeLorentzModel <: AbstractDielectricModel
     drude::DrudeModel
     lorentz::LorentzModel
     function DrudeLorentzModel(eps_inf::Real, f_p::Real, gamma_d::Real, oscillators;
-            convention::Symbol=:exp_plus_iwt)
+            convention::Symbol=:exp_minus_iwt)
         d = DrudeModel(eps_inf, f_p, gamma_d; convention=convention)
         l = LorentzModel(eps_inf, oscillators; convention=convention)
         return new(d, l)

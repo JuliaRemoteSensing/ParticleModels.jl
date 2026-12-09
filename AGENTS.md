@@ -16,4 +16,4 @@
 - Keep core `ParticleModels.jl` zero-dependency (stdlib only); solver bridges live in `ext/` via `[weakdeps]`.
 - Organize `src/` subdirectories in `snake_case.jl` with an `index.jl` entrypoint per domain (`geometry/`, `dielectrics/`, `media/`, `mixing/`, `io/`, `adapters/`, `validation/`, `visualization/`).
 - Every exported symbol must have a docstring (`checkdocs = :exports`).
-- Frequency-dependent dielectric models default to engineering `e^{+iωt}` (`ε' - iε''`, `convention=:exp_plus_iwt`) and support `convention=:exp_minus_iwt`; `ParticleModelsTransitionMatricesExt` normalizes passive refractive indices to `Im(m) >= 0` for `TransitionMatrices.jl`.
+- Frequency-dependent dielectric models default to physics `e^{-iωt}` (`ε' + iε''`, `convention=:exp_minus_iwt`, matching `TransitionMatrices.jl`, ADDA, DDSCAT, and IGOM) and support `convention=:exp_plus_iwt`; solver adapters additionally enforce passive `Im(m) >= 0` by default (`passive=true`).

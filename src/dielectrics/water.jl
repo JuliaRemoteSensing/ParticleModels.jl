@@ -1,5 +1,5 @@
 """
-    WaterPermittivity(; convention=:exp_plus_iwt)
+    WaterPermittivity(; convention=:exp_minus_iwt)
 
 Frequency- and temperature-dependent complex relative permittivity of pure
 liquid water using the double-Debye model of Liebe, Hufford & Manabe (1991,
@@ -12,7 +12,7 @@ temperatures `233 K <= T <= 333 K` (`-40 °C` to `+60 °C`). Evaluates
 """
 struct WaterPermittivity <: AbstractDielectricModel
     convention::Symbol
-    WaterPermittivity(; convention::Symbol=:exp_plus_iwt) =
+    WaterPermittivity(; convention::Symbol=:exp_minus_iwt) =
         new(_check_time_convention(convention))
 end
 
@@ -42,7 +42,7 @@ function epsilon(model::WaterPermittivity, frequency::Real, temperature::Real)
 end
 
 """
-    MeissnerWentzWaterPermittivity(; salinity=0.0, convention=:exp_plus_iwt)
+    MeissnerWentzWaterPermittivity(; salinity=0.0, convention=:exp_minus_iwt)
 
 Double-Debye microwave permittivity model for pure and saline seawater of
 Meissner & Wentz (2004, *IEEE Trans. Geosci. Remote Sens.* **42**(9),
@@ -61,7 +61,7 @@ struct MeissnerWentzWaterPermittivity <: AbstractDielectricModel
     salinity::Float64
     convention::Symbol
     function MeissnerWentzWaterPermittivity(; salinity::Real=0.0,
-            convention::Symbol=:exp_plus_iwt)
+            convention::Symbol=:exp_minus_iwt)
         s = Float64(salinity)
         (isfinite(s) && 0.0 <= s <= 40.0) ||
             throw(ArgumentError("salinity must be in [0, 40] PSU (got $salinity)"))
@@ -133,7 +133,7 @@ function epsilon(model::MeissnerWentzWaterPermittivity, frequency::Real, tempera
 end
 
 """
-    TurnerKneifelCadedduWaterPermittivity(; convention=:exp_plus_iwt)
+    TurnerKneifelCadedduWaterPermittivity(; convention=:exp_minus_iwt)
 
 Double-Debye microwave permittivity model for pure and supercooled cloud liquid
 water of Turner, Kneifel & Cadeddu (2016, *J. Atmos. Oceanic Technol.* **33**(1),
@@ -142,7 +142,7 @@ water of Turner, Kneifel & Cadeddu (2016, *J. Atmos. Oceanic Technol.* **33**(1)
 """
 struct TurnerKneifelCadedduWaterPermittivity <: AbstractDielectricModel
     convention::Symbol
-    TurnerKneifelCadedduWaterPermittivity(; convention::Symbol=:exp_plus_iwt) =
+    TurnerKneifelCadedduWaterPermittivity(; convention::Symbol=:exp_minus_iwt) =
         new(_check_time_convention(convention))
 end
 

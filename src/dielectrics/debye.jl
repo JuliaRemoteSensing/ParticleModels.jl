@@ -9,13 +9,14 @@ end
 end
 
 """
-    SingleDebyeModel(eps_s, eps_inf, f_relax; convention=:exp_plus_iwt)
+    SingleDebyeModel(eps_s, eps_inf, f_relax; convention=:exp_minus_iwt)
 
 Single-relaxation Debye complex relative permittivity model:
-``\\varepsilon(f) = \\varepsilon_\\infty + \\frac{\\varepsilon_s - \\varepsilon_\\infty}{1 \\pm i f / f_{\\mathrm{relax}}}``,
+``\\varepsilon(f) = \\varepsilon_\\infty + \\frac{\\varepsilon_s - \\varepsilon_\\infty}{1 \\mp i f / f_{\\mathrm{relax}}}``,
 where `f_relax` is the relaxation frequency in Hz and `convention` selects
-`:exp_plus_iwt` (engineering ``\\varepsilon' - i\\varepsilon''``, default) or
-`:exp_minus_iwt` (physics ``\\varepsilon' + i\\varepsilon''``).
+`:exp_minus_iwt` (physics ``\\varepsilon' + i\\varepsilon''``, default, matching
+`TransitionMatrices.jl` / ADDA / DDSCAT) or `:exp_plus_iwt` (engineering
+``\\varepsilon' - i\\varepsilon''``).
 """
 struct SingleDebyeModel <: AbstractDielectricModel
     eps_s::Float64
@@ -23,7 +24,7 @@ struct SingleDebyeModel <: AbstractDielectricModel
     f_relax::Float64
     convention::Symbol
     function SingleDebyeModel(eps_s::Real, eps_inf::Real, f_relax::Real;
-            convention::Symbol=:exp_plus_iwt)
+            convention::Symbol=:exp_minus_iwt)
         es = Float64(eps_s)
         ei = Float64(eps_inf)
         fr = Float64(f_relax)
@@ -46,7 +47,7 @@ function epsilon(model::SingleDebyeModel, frequency::Real, temperature::Real)
 end
 
 """
-    DoubleDebyeModel(eps_s, eps_1, eps_inf, f_1, f_2; convention=:exp_plus_iwt)
+    DoubleDebyeModel(eps_s, eps_1, eps_inf, f_1, f_2; convention=:exp_minus_iwt)
 
 Double-relaxation Debye complex relative permittivity model with relaxation
 frequencies `f_1` and `f_2` in Hz.
@@ -59,7 +60,7 @@ struct DoubleDebyeModel <: AbstractDielectricModel
     f_2::Float64
     convention::Symbol
     function DoubleDebyeModel(eps_s::Real, eps_1::Real, eps_inf::Real,
-            f_1::Real, f_2::Real; convention::Symbol=:exp_plus_iwt)
+            f_1::Real, f_2::Real; convention::Symbol=:exp_minus_iwt)
         es, e1, ei = Float64(eps_s), Float64(eps_1), Float64(eps_inf)
         fa, fb = Float64(f_1), Float64(f_2)
         all(v -> isfinite(v) && v > 0, (es, e1, ei, fa, fb)) ||
