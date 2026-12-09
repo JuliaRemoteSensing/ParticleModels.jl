@@ -50,7 +50,6 @@ struct ParticleModelShape{P<:ParticleModels.Particle} <:
     passive::Bool
     r_max::Float64
     r_v::Float64
-    m::ComplexF64 # Compatibility field for TransitionMatrices v0.6-v0.7 IITM seed (unused when rmin == 0 on v0.8+)
 end
 
 function ParticleModelShape(particle::P; frequency::Real=0.0,
@@ -58,10 +57,8 @@ function ParticleModelShape(particle::P; frequency::Real=0.0,
         passive::Bool=true) where {P<:ParticleModels.Particle}
     rm = _shape_rmax(particle.shape)
     rv = Float64(ParticleModels.equivalent_radius(particle.shape))
-    m0 = _relative_refractive_index(particle; frequency=frequency,
-        temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
     return ParticleModelShape{P}(particle, Float64(frequency), Float64(temperature),
-        ComplexF64(epsilon_medium), Bool(passive), rm, rv, m0)
+        ComplexF64(epsilon_medium), Bool(passive), rm, rv)
 end
 
 TransitionMatrices.rmax(s::ParticleModelShape) = s.r_max
@@ -79,26 +76,20 @@ end
 
 # ── Homogeneous analytic shapes ───────────────────────────────────────────────
 
-function _homogeneous_shape(shape::ParticleModels.Sphere, m::ComplexF64)
-    r = shape.radius
-    return TransitionMatrices.Spheroid(r, r, m)
-end
+_homogeneous_shape(shape::ParticleModels.Sphere, m::ComplexF64) =
+    TransitionMatrices.Spheroid(shape.radius, shape.radius, m)
 
-function _homogeneous_shape(shape::ParticleModels.Spheroid, m::ComplexF64)
-    return TransitionMatrices.Spheroid(shape.a, shape.c, m)
-end
+_homogeneous_shape(shape::ParticleModels.Spheroid, m::ComplexF64) =
+    TransitionMatrices.Spheroid(shape.a, shape.c, m)
 
-function _homogeneous_shape(shape::ParticleModels.Ellipsoid, m::ComplexF64)
-    return TransitionMatrices.SuperEllipsoid(shape.a, shape.b, shape.c, 2.0, 2.0, m)
-end
+_homogeneous_shape(shape::ParticleModels.Ellipsoid, m::ComplexF64) =
+    TransitionMatrices.SuperEllipsoid(shape.a, shape.b, shape.c, 2.0, 2.0, m)
 
-function _homogeneous_shape(shape::ParticleModels.Cylinder, m::ComplexF64)
-    return TransitionMatrices.Cylinder(shape.radius, shape.height, m)
-end
+_homogeneous_shape(shape::ParticleModels.Cylinder, m::ComplexF64) =
+    TransitionMatrices.Cylinder(shape.radius, shape.height, m)
 
-function _homogeneous_shape(shape::ParticleModels.HexagonalPrism, m::ComplexF64)
-    return TransitionMatrices.Prism(6, shape.basal_radius, shape.height, m)
-end
+_homogeneous_shape(shape::ParticleModels.HexagonalPrism, m::ComplexF64) =
+    TransitionMatrices.Prism(6, shape.basal_radius, shape.height, m)
 
 _homogeneous_shape(::ParticleModels.AbstractParticleShape, ::ComplexF64) = nothing
 
@@ -121,7 +112,7 @@ function ParticleModels._to_transition_matrices_shape_ext(::Module,
         epsilon_medium::Number=1.0 + 0im, passive::Bool=true)
     R = particle.shape.radius
     rc = particle.medium.core_radius
-    if rc < R && isdefined(TransitionMatrices, :CoreShellShape)
+    if rc < R
         m_core = _tm_refractive_index(
             ParticleModels.epsilon(particle.medium.core, frequency, temperature),
             epsilon_medium; passive=passive)
@@ -143,7 +134,7 @@ function ParticleModels._to_transition_matrices_shape_ext(::Module,
         epsilon_medium::Number=1.0 + 0im, passive::Bool=true)
     a, c = particle.shape.a, particle.shape.c
     rc = particle.medium.core_radius
-    if rc < min(a, c) && isdefined(TransitionMatrices, :CoreShellShape)
+    if rc < min(a, c)
         m_core = _tm_refractive_index(
             ParticleModels.epsilon(particle.medium.core, frequency, temperature),
             epsilon_medium; passive=passive)
@@ -175,38 +166,35 @@ function ParticleModels._to_transition_matrices_shape_ext(::Module,
         particle::ParticleModels.Particle{<:ParticleModels.SnowAggregate,<:ParticleModels.HomogeneousMedium};
         frequency::Real=0.0, temperature::Real=293.15,
         epsilon_medium::Number=1.0 + 0im, passive::Bool=true)
-    if isdefined(TransitionMatrices, :ClusterShape)
-        m = _relative_refractive_index(particle; frequency=frequency,
-            temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
-        tm_shapes = TransitionMatrices.AbstractShape[]
-        positions = NTuple{3,Float64}[]
-        convertible = true
-        for mon in particle.shape.monomers
-            base, pos = _unwrap_translated(mon)
-            tms = _homogeneous_shape(base, m)
-            if tms === nothing
-                convertible = false
+    m = _relative_refractive_index(particle; frequency=frequency,
+        temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
+    tm_shapes = TransitionMatrices.AbstractShape[]
+    positions = NTuple{3,Float64}[]
+    convertible = true
+    for mon in particle.shape.monomers
+        base, pos = _unwrap_translated(mon)
+        tms = _homogeneous_shape(base, m)
+        if tms === nothing
+            convertible = false
+            break
+        end
+        push!(tm_shapes, tms)
+        push!(positions, pos)
+    end
+    if convertible && !isempty(tm_shapes)
+        rads = [Float64(TransitionMatrices.rmax(s)) for s in tm_shapes]
+        non_overlapping = true
+        for i in eachindex(tm_shapes), j in (i + 1):lastindex(tm_shapes)
+            d = hypot(positions[i][1] - positions[j][1],
+                positions[i][2] - positions[j][2],
+                positions[i][3] - positions[j][3])
+            if d <= rads[i] + rads[j]
+                non_overlapping = false
                 break
             end
-            push!(tm_shapes, tms)
-            push!(positions, pos)
         end
-        if convertible && !isempty(tm_shapes)
-            # Check strict non-overlap of circumscribing spheres required by STMM ClusterShape
-            rads = [Float64(TransitionMatrices.rmax(s)) for s in tm_shapes]
-            non_overlapping = true
-            for i in eachindex(tm_shapes), j in (i + 1):lastindex(tm_shapes)
-                d = hypot(positions[i][1] - positions[j][1],
-                    positions[i][2] - positions[j][2],
-                    positions[i][3] - positions[j][3])
-                if d <= rads[i] + rads[j]
-                    non_overlapping = false
-                    break
-                end
-            end
-            if non_overlapping
-                return TransitionMatrices.ClusterShape(tm_shapes, positions)
-            end
+        if non_overlapping
+            return TransitionMatrices.ClusterShape(tm_shapes, positions)
         end
     end
     return ParticleModelShape(particle; frequency=frequency,
@@ -225,15 +213,13 @@ end
 
 # ── Peer-like TransitionMatrices solver methods on ParticleModels.Particle ────
 
-if isdefined(TransitionMatrices, :recommend_solver)
-    function TransitionMatrices.recommend_solver(particle::ParticleModels.Particle, λ::Real;
-            frequency::Real=0.0, temperature::Real=293.15,
-            epsilon_medium::Number=1.0 + 0im, passive::Bool=true, kwargs...)
-        tm_shape = ParticleModels.to_transition_matrices_shape(particle;
-            frequency=frequency, temperature=temperature,
-            epsilon_medium=epsilon_medium, passive=passive)
-        return TransitionMatrices.recommend_solver(tm_shape, λ; kwargs...)
-    end
+function TransitionMatrices.recommend_solver(particle::ParticleModels.Particle, λ::Real;
+        frequency::Real=0.0, temperature::Real=293.15,
+        epsilon_medium::Number=1.0 + 0im, passive::Bool=true, kwargs...)
+    tm_shape = ParticleModels.to_transition_matrices_shape(particle;
+        frequency=frequency, temperature=temperature,
+        epsilon_medium=epsilon_medium, passive=passive)
+    return TransitionMatrices.recommend_solver(tm_shape, λ; kwargs...)
 end
 
 function TransitionMatrices.transition_matrix(particle::ParticleModels.Particle, λ::Real,

@@ -55,26 +55,20 @@ jobs:
             @test s_ell isa TransitionMatrices.SuperEllipsoid
             @test imag(s_ell.m) > 0
 
-            # 3. CoreShellMedium -> CoreShellShape (on TransitionMatrices >= 0.8)
+            # 3. CoreShellMedium -> CoreShellShape
             p_cs = ParticleModels.Particle(
                 ParticleModels.Sphere(0.8),
                 ParticleModels.CoreShellMedium(3.1 - 0.02im, 2.0 - 0.01im; core_radius=0.4),
             )
-            s_cs = ParticleModels.to_transition_matrices_shape(p_cs)
-            if isdefined(TransitionMatrices, :CoreShellShape)
-                @test s_cs isa TransitionMatrices.CoreShellShape
-            end
+            @test ParticleModels.to_transition_matrices_shape(p_cs) isa TransitionMatrices.CoreShellShape
 
-            # 4. Non-overlapping SnowAggregate -> ClusterShape (on TransitionMatrices >= 0.8)
+            # 4. Non-overlapping SnowAggregate -> ClusterShape
             p_agg = ParticleModels.Particle(
                 ParticleModels.SnowAggregate([ParticleModels.Sphere(0.3),
                     ParticleModels.translate(ParticleModels.Sphere(0.3), (1.0, 0.0, 0.0))], 1),
                 ParticleModels.HomogeneousMedium(2.25 - 0.02im),
             )
-            s_agg = ParticleModels.to_transition_matrices_shape(p_agg)
-            if isdefined(TransitionMatrices, :ClusterShape)
-                @test s_agg isa TransitionMatrices.ClusterShape
-            end
+            @test ParticleModels.to_transition_matrices_shape(p_agg) isa TransitionMatrices.ClusterShape
 
             # 5. Universal ParticleModelShape wrapper for inhomogeneous / irregular particles
             p_grad = ParticleModels.Particle(
@@ -83,6 +77,8 @@ jobs:
             )
             s_grad = ParticleModels.to_transition_matrices_shape(p_grad)
             @test s_grad isa TransitionMatrices.AbstractShape
+            slv_sph = TransitionMatrices.recommend_solver(p_sph, λ; frequency=10e9, temperature=273.15)
+            @test slv_sph isa TransitionMatrices.EBCM
             T_grad = TransitionMatrices.transition_matrix(p_grad, λ, TransitionMatrices.IITM(2, 6, 8, 8))
             @test TransitionMatrices.scattering_cross_section(T_grad, λ) > 0
 
