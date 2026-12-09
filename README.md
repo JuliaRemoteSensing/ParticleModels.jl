@@ -66,10 +66,10 @@ index normalization (``\operatorname{Im}(m) \ge 0``).
   - Hydrometeors & polyhedra: `SnowAggregate`, `MeltingSnowflake`, `SquarePyramid`, `PyramidStackParticle`, `BulletRosette`, `SectorSnowflake`, `DendriteSnowflake`, `VoronoiIrregularAggregate`
   - Rigid transforms (`rescale`, `rotate`, `translate`), surface sampling, triangulation (`to_mesh`), and 3D `VoxelGrid` voxelization
 - **Physical Dielectrics (`src/dielectrics/`)**:
-  - `ConstantPermittivity`, `AirPermittivity`, `SingleDebyeModel`, `DoubleDebyeModel`
-  - `WaterPermittivity` (Liebe, Hufford & Manabe 1991 / ITU-R P.840-7 double-Debye liquid water)
-  - `IcePermittivity` (Mätzler 2006 / ITU-R P.527-6 pure microwave ice)
-  - `SnowPermittivity` (density- and liquid-water-dependent dry/wet snow)
+  - Analytical dispersion & tables: `ConstantPermittivity`, `AirPermittivity`, `SingleDebyeModel`, `DoubleDebyeModel`, `ColeColeModel`, `HavriliakNegamiModel`, `DrudeModel`, `LorentzModel`, `DrudeLorentzModel`, `TabulatedPermittivity`
+  - Water & ocean: `WaterPermittivity` (Liebe, Hufford & Manabe 1991 / ITU-R P.840-7), `MeissnerWentzWaterPermittivity` (Meissner & Wentz 2004/2012 pure & saline seawater), `TurnerKneifelCadedduWaterPermittivity` (TKC 2016 supercooled cloud water)
+  - Ice & snow: `IcePermittivity` (Mätzler 2006 / ITU-R P.527-6), `HuffordIcePermittivity` (Hufford 1991 / 1 THz), `SnowPermittivity` (dry & wet snow)
+  - Land: `DobsonSoilPermittivity` (Dobson 1985 / Peplinski 1995), `UlabyElRayesVegetationPermittivity` (Ulaby & El-Rayes 1987)
 - **Effective-Medium Mixing Rules (`src/mixing/`)**:
   - Maxwell Garnett, Bruggeman, Looyenga, BMA, EMA, Wiener bounds, Polder–van Santen, Sihvola, Hanai, Rayleigh, and self-consistent ellipsoidal mixing
 - **Spatial Media (`src/media/`)**:
@@ -80,5 +80,10 @@ index normalization (``\operatorname{Im}(m) \ge 0``).
 ## References
 
 - H. J. Liebe, G. A. Hufford & T. Manabe, *A model for the complex permittivity of water at frequencies below 1 THz*, Int. J. Infrared Millimeter Waves **12**(7), 659–675 (1991), [doi:10.1007/BF01008897](https://doi.org/10.1007/BF01008897).
+- G. Hufford, *A model for the complex permittivity of ice at frequencies below 1 THz*, Int. J. Infrared Millimeter Waves **12**(7), 677–682 (1991), [doi:10.1007/BF01008898](https://doi.org/10.1007/BF01008898).
+- T. Meissner & F. J. Wentz, *The complex dielectric constant of pure and sea water from microwave satellite observations*, IEEE Trans. Geosci. Remote Sens. **42**(9), 1836–1849 (2004), [doi:10.1109/TGRS.2004.831888](https://doi.org/10.1109/TGRS.2004.831888); and **50**(8), 3004–3026 (2012).
+- D. D. Turner, S. Kneifel & M. P. Cadeddu, *An improved liquid water absorption model at microwave frequencies for supercooled liquid water clouds*, J. Atmos. Oceanic Technol. **33**(1), 33–44 (2016), [doi:10.1175/JTECH-D-15-0074.1](https://doi.org/10.1175/JTECH-D-15-0074.1).
 - C. Mätzler, *Thermal Microwave Radiation: Applications for Remote Sensing*, Chapter 5: Microwave dielectric properties of ice, IET Electromagnetic Waves Series **52**, 456–460 (2006).
+- M. C. Dobson, F. T. Ulaby, M. T. Hallikainen & M. A. El-Rayes, *Microwave dielectric behavior of wet soil — Part II: Dielectric mixing models*, IEEE Trans. Geosci. Remote Sens. **GE-23**(1), 35–46 (1985), [doi:10.1109/TGRS.1985.289498](https://doi.org/10.1109/TGRS.1985.289498); N. R. Peplinski, F. T. Ulaby & M. C. Dobson, **33**(3), 803–807 (1995).
+- F. T. Ulaby & M. A. El-Rayes, *Microwave dielectric spectrum of vegetation — Part II: Dual-dispersion model*, IEEE Trans. Geosci. Remote Sens. **GE-25**(5), 550–557 (1987), [doi:10.1109/TGRS.1987.289833](https://doi.org/10.1109/TGRS.1987.289833).
 - Y. Xiong & Z. Wu, *TransitionMatrices.jl*, Comput. Phys. Commun. 110439 (2026), [doi:10.1016/j.cpc.2026.110439](https://doi.org/10.1016/j.cpc.2026.110439).

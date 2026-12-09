@@ -9,10 +9,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **Physical dielectric models (`src/dielectrics/`)**: `AirPermittivity`,
-  `SingleDebyeModel`, `DoubleDebyeModel`, `WaterPermittivity` (Liebe, Hufford &
-  Manabe 1991 / ITU-R P.840-7), `IcePermittivity` (Mätzler 2006 / ITU-R P.527-6),
-  and `SnowPermittivity` (density- and liquid-water-dependent dry/wet snow),
-  with explicit `:exp_plus_iwt` / `:exp_minus_iwt` time-harmonic convention support.
+  `SingleDebyeModel`, `DoubleDebyeModel`, `ColeColeModel`, `HavriliakNegamiModel`,
+  `DrudeModel`, `LorentzModel`, `DrudeLorentzModel`, `TabulatedPermittivity`,
+  `WaterPermittivity` (Liebe, Hufford & Manabe 1991 / ITU-R P.840-7),
+  `MeissnerWentzWaterPermittivity` (Meissner & Wentz 2004/2012 pure & saline seawater),
+  `TurnerKneifelCadedduWaterPermittivity` (TKC 2016 supercooled cloud water),
+  `IcePermittivity` (Mätzler 2006 / ITU-R P.527-6), `HuffordIcePermittivity`
+  (Hufford 1991 / 1 THz), `SnowPermittivity` (dry & wet snow),
+  `DobsonSoilPermittivity` (Dobson 1985 / Peplinski 1995), and
+  `UlabyElRayesVegetationPermittivity` (Ulaby & El-Rayes 1987), all supporting
+  explicit `:exp_plus_iwt` / `:exp_minus_iwt` time-harmonic conventions.
 - **`TransitionMatrices.jl v0.8` package extension (`ext/ParticleModelsTransitionMatricesExt.jl`)**:
   - Passive `e^{-iωt}` refractive-index normalization (`Im(m) >= 0`, opt-out via `passive=false`).
   - Concrete conversions for `Sphere`, `Spheroid`, `Ellipsoid` (`SuperEllipsoid`),

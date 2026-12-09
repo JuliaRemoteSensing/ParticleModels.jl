@@ -32,3 +32,34 @@ function epsilon(model::IcePermittivity, frequency::Real, temperature::Real)
     eps_loss = alpha / f_ghz + (beta_m + delta_beta) * f_ghz
     return _pack_permittivity(eps_re, eps_loss, model.convention)
 end
+
+"""
+    HuffordIcePermittivity(; convention=:exp_plus_iwt)
+
+Pure ice complex relative permittivity model of Hufford (1991, *Int. J. Infrared
+Millimeter Waves* **12**(7), 677–682) with Mätzler & Wegmüller (1987) real part
+(as used in MPM93 and Mätzler 1998), valid from `1 MHz` to `1 THz` and
+`200 K <= T <= 273.16 K`.
+"""
+struct HuffordIcePermittivity <: AbstractDielectricModel
+    convention::Symbol
+    HuffordIcePermittivity(; convention::Symbol=:exp_plus_iwt) =
+        new(_check_time_convention(convention))
+end
+
+function epsilon(model::HuffordIcePermittivity, frequency::Real, temperature::Real)
+    f = Float64(frequency)
+    T = Float64(temperature)
+    (isfinite(f) && 1.0e6 <= f <= 1.0e12) ||
+        throw(ArgumentError("HuffordIcePermittivity frequency must be in [1e6, 1e12] Hz (got $frequency)"))
+    (isfinite(T) && 200.0 <= T <= 273.16) ||
+        throw(ArgumentError("HuffordIcePermittivity temperature must be in [200, 273.16] K (got $temperature)"))
+    f_ghz = f * 1.0e-9
+    theta = 300.0 / T - 1.0
+    eps_re = 3.1884 + 9.1e-4 * (T - 273.15)
+    alpha = (0.00504 + 0.0062 * theta) * exp(-22.1 * theta)
+    beta = (0.502 - 0.131 * theta / (1.0 + theta)) * 1.0e-4 +
+           0.542e-6 * ((1.0 + theta) / (theta + 0.0073))^2
+    eps_loss = alpha / f_ghz + beta * f_ghz
+    return _pack_permittivity(eps_re, eps_loss, model.convention)
+end

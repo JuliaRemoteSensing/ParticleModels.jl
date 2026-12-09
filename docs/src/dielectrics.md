@@ -8,14 +8,31 @@ epsilon(model, frequency, temperature)
 
 where `frequency` is in Hz and `temperature` is in K.
 
-## Built-in Dielectric Models
+## Analytical Dispersion & Tabulated Spectra
 
 - [`ConstantPermittivity`](@ref): frequency-independent complex relative permittivity.
 - [`AirPermittivity`](@ref) / [`air_permittivity`](@ref): dry air (`1.0006 + 0im`).
-- [`SingleDebyeModel`](@ref) & [`DoubleDebyeModel`](@ref): general single- and double-relaxation Debye models.
-- [`WaterPermittivity`](@ref) / [`water_permittivity`](@ref): pure liquid water double-Debye model of Liebe, Hufford & Manabe (1991, *Int. J. Infrared Millimeter Waves* **12**, 659–675; ITU-R P.840-7), valid for `0 <= f <= 1 THz`, `233 K <= T <= 333.15 K`.
-- [`IcePermittivity`](@ref) / [`ice_permittivity`](@ref): pure microwave ice Ih model of Mätzler (2006, *Thermal Microwave Radiation: Applications for Remote Sensing*, Ch. 5; ITU-R P.527-6), valid for `10 MHz <= f <= 300 GHz`, `20 K <= T <= 273.16 K`.
-- [`SnowPermittivity`](@ref): dry and wet snow effective permittivity parameterized by bulk density (kg/m³) and liquid water fraction, combining air, ice, and water via any [`AbstractMixingModel`](@ref).
+- [`SingleDebyeModel`](@ref) & [`DoubleDebyeModel`](@ref): single- and double-relaxation Debye models.
+- [`ColeColeModel`](@ref) & [`HavriliakNegamiModel`](@ref): broadened and asymmetric relaxation models.
+- [`DrudeModel`](@ref), [`LorentzModel`](@ref), & [`DrudeLorentzModel`](@ref): free-electron metals, plasmonic particles, black carbon, and optical/IR mineral dust vibrational resonances.
+- [`TabulatedPermittivity`](@ref): linear or log-frequency interpolation of tabulated complex permittivities or refractive-index spectra (supports Warren & Brandt 2008 ice, OPAC aerosols, HITRAN, etc.).
+
+## Atmospheric & Ocean Water
+
+- [`WaterPermittivity`](@ref) / [`water_permittivity`](@ref): Liebe, Hufford & Manabe (1991, *Int. J. Infrared Millimeter Waves* **12**, 659–675; ITU-R P.840-7) double-Debye pure liquid water (`0–1 THz`, `233–333.15 K`).
+- [`MeissnerWentzWaterPermittivity`](@ref): Meissner & Wentz (2004, *IEEE TGRS* **42**, 1836–1849; 2012, *IEEE TGRS* **50**, 3004–3026) pure and saline seawater (`0–40 PSU`, `0–500 GHz`).
+- [`TurnerKneifelCadedduWaterPermittivity`](@ref): Turner, Kneifel & Cadeddu (2016, *J. Atmos. Oceanic Technol.* **33**, 33–44) supercooled cloud liquid water down to `-40 °C` (`0–500 GHz`).
+
+## Ice & Snow
+
+- [`IcePermittivity`](@ref) / [`ice_permittivity`](@ref): Mätzler (2006, *Thermal Microwave Radiation: Applications for Remote Sensing*, Ch. 5; ITU-R P.527-6) microwave ice Ih (`10 MHz–300 GHz`, `20–273.16 K`).
+- [`HuffordIcePermittivity`](@ref): Hufford (1991, *Int. J. Infrared Millimeter Waves* **12**, 677–682; Mätzler 1998) pure ice up to `1 THz` (`200–273.16 K`).
+- [`SnowPermittivity`](@ref): dry and wet snow effective permittivity parameterized by bulk density (kg/m³) and liquid water fraction.
+
+## Land: Soil & Vegetation
+
+- [`DobsonSoilPermittivity`](@ref): Dobson et al. (1985, *IEEE TGRS* **GE-23**, 35–46) and Peplinski et al. (1995, *IEEE TGRS* **33**, 803–807) semi-empirical moist soil model (`0.3–18 GHz`).
+- [`UlabyElRayesVegetationPermittivity`](@ref): Ulaby & El-Rayes (1987, *IEEE TGRS* **GE-25**, 550–557) Debye–Cole dual-dispersion vegetation model (`0.2–20 GHz`).
 
 ## Time-Harmonic Sign Convention
 
