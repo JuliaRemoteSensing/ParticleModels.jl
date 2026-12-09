@@ -50,6 +50,7 @@ struct ParticleModelShape{P<:ParticleModels.Particle} <:
     passive::Bool
     r_max::Float64
     r_v::Float64
+    m::ComplexF64 # Compatibility field for TransitionMatrices v0.6-v0.7 IITM seed (unused when rmin == 0 on v0.8+)
 end
 
 function ParticleModelShape(particle::P; frequency::Real=0.0,
@@ -57,8 +58,10 @@ function ParticleModelShape(particle::P; frequency::Real=0.0,
         passive::Bool=true) where {P<:ParticleModels.Particle}
     rm = _shape_rmax(particle.shape)
     rv = Float64(ParticleModels.equivalent_radius(particle.shape))
+    m0 = _relative_refractive_index(particle; frequency=frequency,
+        temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
     return ParticleModelShape{P}(particle, Float64(frequency), Float64(temperature),
-        ComplexF64(epsilon_medium), Bool(passive), rm, rv)
+        ComplexF64(epsilon_medium), Bool(passive), rm, rv, m0)
 end
 
 TransitionMatrices.rmax(s::ParticleModelShape) = s.r_max
