@@ -1,3 +1,9 @@
+"""
+    MaxwellGarnettMixing(; host=1)
+
+Maxwell Garnett asymmetric effective-medium mixing rule with background host
+component at index `host`.
+"""
 Base.@kwdef struct MaxwellGarnettMixing <: AbstractMixingModel
     host::Int = 1
 end

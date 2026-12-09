@@ -1,88 +1,84 @@
 # ParticleModels.jl
 
+[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://JuliaRemoteSensing.github.io/ParticleModels.jl/dev/)
 [![CI](https://github.com/JuliaRemoteSensing/ParticleModels.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/JuliaRemoteSensing/ParticleModels.jl/actions/workflows/CI.yml)
-[![Docs](https://github.com/JuliaRemoteSensing/ParticleModels.jl/actions/workflows/Docs.yml/badge.svg)](https://github.com/JuliaRemoteSensing/ParticleModels.jl/actions/workflows/Docs.yml)
+[![Coverage](https://codecov.io/gh/JuliaRemoteSensing/ParticleModels.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/JuliaRemoteSensing/ParticleModels.jl)
 
-ParticleModels.jl is a geometry and dielectric modeling toolkit for
-electromagnetic scattering simulations of hydrometeors and irregular
-particles. It provides analytic, stochastic, fractal, and aggregate particle
-models, dielectric and effective-medium models, voxelized inhomogeneous media,
-and adapters to scattering solvers such as TransitionMatrices.jl, FDTD, DDA,
-and geometrical-optics solvers.
+`ParticleModels.jl` is a zero-core-dependency Julia geometry, dielectric, and
+effective-medium modeling toolkit for electromagnetic scattering simulations of
+hydrometeors, snow crystals, aerosols, and irregular particles. It composes
+natively with [`TransitionMatrices.jl`](https://github.com/JuliaRemoteSensing/TransitionMatrices.jl)
+via an optional package extension, and exports meshes and voxel grids for DDA,
+FDTD, and geometrical-optics workflows.
 
-This repository currently implements a working v0.1-alpha feature set:
+## Installation
 
-- Abstract particle, shape, medium, dielectric, and mixing interfaces.
-- Analytic shapes: `Sphere`, `Spheroid`, `Ellipsoid`, `Cylinder`, and
-  `HexagonalPrism`.
-- `ConstantPermittivity` and `HomogeneousMedium`.
-- Shape and particle voxelization through `VoxelGrid`.
-- Basic surface sampling, mesh generation, and OBJ/STL/VTK mesh export.
-- Lightweight SVG visualization for shapes, particles, voxel grids, surface
-  meshes, dielectric curves, and shaded 3D mesh renderings.
-- Macke-like `KochIrregularParticle` meshes for generation 0-3 irregular
-  particles.
-- `GaussianRandomSphere` with reproducible seed, roughness, angular correlation
-  length, spherical-harmonic truncation, and optional volume normalization.
-- Shape-medium composition examples covering core-shell, layered, radial
-  gradient, and spherical-inclusion media.
-- Effective-medium mixing models: Maxwell-Garnett, Bruggeman, Looyenga, BMA,
-  EMA, Wiener bounds, Polder-van Santen, Sihvola, Hanai, Rayleigh, and
-  self-consistent ellipsoidal mixing.
-- Additional irregular hydrometeor shapes: random harmonic particles, rough
-  spheroids, rough hexagonal prisms, snow aggregates, and melting snowflakes.
-- Snow-crystal and polyhedral particle models: square pyramids, square-pyramid
-  stacks, bullet rosettes, sector snowflakes, dendritic snowflakes, and bounded
-  Voronoi irregular aggregates.
-- Empirical melting-snow media: uniform multiphase melting particles,
-  two-layer core-shell melting snow, and radial multiphase melting snow.
-- Tests for geometry, dielectric/media behavior, voxelization, and solver-input
-  independence.
-- CPC-oriented validation helpers and reproducible benchmark scripts for mesh
-  volume, Rayleigh-limit spheres, and effective-medium endpoint checks.
-- Optional package extension for direct `TransitionMatrices.jl` shape conversion
-  of spheres, spheroids, cylinders, and hexagonal prisms.
+`ParticleModels.jl` requires Julia ≥ 1.10:
+
+```julia-repl
+pkg> add ParticleModels
+```
+
+## Quick Start
 
 ```julia
 using ParticleModels
 
-shape = Spheroid(1.0e-3, 0.6e-3)
-medium = HomogeneousMedium(ConstantPermittivity(ComplexF64(3.2 - 0.02im)))
-p = Particle(shape, medium)
+# Hydrometeor geometry + physical microwave dielectric model
+shape  = Spheroid(1.0e-3, 0.6e-3)
+medium = HomogeneousMedium(water_permittivity())
+p      = Particle(shape, medium)
 
+# Evaluate complex permittivity at 10 GHz, 273.15 K and voxelize
+eps  = epsilon_at(p.medium, 0.0, 0.0, 0.0, 10e9, 273.15)
 grid = voxelize(p; dx=0.1e-3, frequency=10e9, temperature=273.15)
-tm_input = to_transition_matrices(p; frequency=10e9, temperature=273.15)
 ```
 
-The package is designed as a preprocessing layer rather than a solver-specific
-wrapper. TransitionMatrices.jl integration is intentionally isolated in an
-adapter so the core package can still load without any scattering solver
-installed.
+### Direct `TransitionMatrices.jl` Integration
 
-To enable concrete TransitionMatrices.jl shape objects:
+When `TransitionMatrices.jl` (`≥ v0.8`) is loaded, the package extension
+`ParticleModelsTransitionMatricesExt` activates automatically with zero core
+dependency overhead:
 
 ```julia
 using ParticleModels, TransitionMatrices
 
-tm_shape = to_transition_matrices_shape(p; frequency=10e9, temperature=273.15)
-input = transition_matrix_input(p; frequency=10e9, temperature=273.15)
+p   = Particle(Spheroid(0.8, 0.5), HomogeneousMedium(water_permittivity()))
+slv = recommend_solver(p, 2π; frequency=10e9, temperature=273.15)
+𝐓   = transition_matrix(p, 2π, slv; frequency=10e9, temperature=273.15)
+
+Cext = extinction_cross_section(𝐓, 2π)
+Csca = scattering_cross_section(𝐓, 2π)
 ```
 
-Run validation benchmarks with:
+All built-in analytic shapes (`Sphere`, `Spheroid`, `Ellipsoid`, `Cylinder`,
+`HexagonalPrism`), `CoreShellMedium`, non-overlapping `SnowAggregate`, and
+arbitrary irregular or inhomogeneous models (`BulletRosette`, `DendriteSnowflake`,
+`MeltingSnowflake`, `RadialGradientMedium`, etc.) convert directly to
+`TransitionMatrices.AbstractShape` with passive ``e^{-i\omega t}`` refractive
+index normalization (``\operatorname{Im}(m) \ge 0``).
 
-```julia
-julia --project=. benchmark/run_validation.jl
-```
+## Features
 
-## Registration
+- **Particle Geometries (`src/geometry/`)**:
+  - Analytic shapes: `Sphere`, `Spheroid`, `Ellipsoid`, `Cylinder`, `HexagonalPrism`
+  - Stochastic & fractal shapes: `GaussianRandomSphere`, `RandomHarmonicParticle`, `RoughSpheroid`, `RoughHexagonalPrism`, `KochIrregularParticle`
+  - Hydrometeors & polyhedra: `SnowAggregate`, `MeltingSnowflake`, `SquarePyramid`, `PyramidStackParticle`, `BulletRosette`, `SectorSnowflake`, `DendriteSnowflake`, `VoronoiIrregularAggregate`
+  - Rigid transforms (`rescale`, `rotate`, `translate`), surface sampling, triangulation (`to_mesh`), and 3D `VoxelGrid` voxelization
+- **Physical Dielectrics (`src/dielectrics/`)**:
+  - `ConstantPermittivity`, `AirPermittivity`, `SingleDebyeModel`, `DoubleDebyeModel`
+  - `WaterPermittivity` (Liebe, Hufford & Manabe 1991 / ITU-R P.840-7 double-Debye liquid water)
+  - `IcePermittivity` (Mätzler 2006 / ITU-R P.527-6 pure microwave ice)
+  - `SnowPermittivity` (density- and liquid-water-dependent dry/wet snow)
+- **Effective-Medium Mixing Rules (`src/mixing/`)**:
+  - Maxwell Garnett, Bruggeman, Looyenga, BMA, EMA, Wiener bounds, Polder–van Santen, Sihvola, Hanai, Rayleigh, and self-consistent ellipsoidal mixing
+- **Spatial Media (`src/media/`)**:
+  - `HomogeneousMedium`, `CoreShellMedium`, `LayeredMedium`, `RadialGradientMedium`, `InclusionMedium`, `MeltingParticleMedium`, `TwoLayerMeltingSnowMedium`, `MultiPhaseMeltingSnowMedium`
+- **Export, Validation & Visualization (`src/io/`, `src/validation/`, `src/visualization/`)**:
+  - OBJ, STL, and VTK mesh export; standalone SVG 2D/3D particle, voxel, mesh, and dielectric-curve rendering; mesh-volume, Rayleigh-sphere, and effective-medium endpoint validation helpers.
 
-The package is prepared for registration in Julia's General registry as
-`ParticleModels`. After pushing the repository to
-`https://github.com/JuliaRemoteSensing/ParticleModels.jl`, trigger registration
-with:
+## References
 
-```text
-@JuliaRegistrator register
-```
-
-See [REGISTRATION.md](REGISTRATION.md) for the full checklist.
+- H. J. Liebe, G. A. Hufford & T. Manabe, *A model for the complex permittivity of water at frequencies below 1 THz*, Int. J. Infrared Millimeter Waves **12**(7), 659–675 (1991), [doi:10.1007/BF01008897](https://doi.org/10.1007/BF01008897).
+- C. Mätzler, *Thermal Microwave Radiation: Applications for Remote Sensing*, Chapter 5: Microwave dielectric properties of ice, IET Electromagnetic Waves Series **52**, 456–460 (2006).
+- Y. Xiong & Z. Wu, *TransitionMatrices.jl*, Comput. Phys. Commun. 110439 (2026), [doi:10.1016/j.cpc.2026.110439](https://doi.org/10.1016/j.cpc.2026.110439).

@@ -1,3 +1,9 @@
+"""
+    BruggemanMixing(; tolerance=1e-12, max_iterations=100)
+
+Symmetric Bruggeman self-consistent effective-medium mixing rule solved by
+Newton iteration.
+"""
 Base.@kwdef struct BruggemanMixing <: AbstractMixingModel
     tolerance::Float64 = 1e-12
     max_iterations::Int = 100

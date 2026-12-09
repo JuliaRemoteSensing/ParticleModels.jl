@@ -62,5 +62,10 @@ function voxelize(particle::Particle; dx::Real, frequency::Real=0.0,
     return VoxelGrid(grid.x, grid.y, grid.z, grid.mask, eps, grid.dx, grid.origin)
 end
 
+"""
+    voxel_permittivity(particle::Particle; dx, frequency=0.0, temperature=293.15, padding=0.0)
+
+Return the 3D `Array{ComplexF64,3}` permittivity field produced by [`voxelize`](@ref).
+"""
 voxel_permittivity(particle::Particle; kwargs...) =
     voxelize(particle; kwargs...).epsilon

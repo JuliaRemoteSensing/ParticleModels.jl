@@ -1,0 +1,7 @@
+include("homogeneous.jl")
+include("core_shell.jl")
+include("layered.jl")
+include("radial_gradient.jl")
+include("inclusion.jl")
+include("melting.jl")
+include("melting_empirical.jl")

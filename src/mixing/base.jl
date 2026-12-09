@@ -51,6 +51,11 @@ function effective_permittivity(model::AbstractMixingModel, materials, fractions
     return _effective_permittivity(model, eps_values, fs)
 end
 
+"""
+    mix(model::AbstractMixingModel, materials, fractions; frequency=0.0, temperature=293.15)
+
+Alias for [`effective_permittivity`](@ref).
+"""
 mix(model::AbstractMixingModel, materials, fractions; kwargs...) =
     effective_permittivity(model, materials, fractions; kwargs...)
 

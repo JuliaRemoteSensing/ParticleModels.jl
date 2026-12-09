@@ -3,9 +3,12 @@ push!(LOAD_PATH, dirname(@__DIR__))
 using Documenter
 using ParticleModels
 
+DocMeta.setdocmeta!(ParticleModels, :DocTestSetup, :(using ParticleModels); recursive=true)
+
 makedocs(;
     sitename="ParticleModels.jl",
     modules=[ParticleModels],
+    checkdocs=:exports,
     pages=[
         "Home" => "index.md",
         "Geometry" => "geometry.md",
@@ -18,3 +21,10 @@ makedocs(;
         "API Reference" => "api.md",
     ],
 )
+
+if get(ENV, "DOCUMENTER_SKIP_DEPLOY", "false") != "true"
+    deploydocs(;
+        repo="github.com/JuliaRemoteSensing/ParticleModels.jl.git",
+        devbranch="main",
+    )
+end

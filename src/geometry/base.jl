@@ -92,6 +92,13 @@ function aspect_ratio(shape::AbstractParticleShape)
     return maximum(extents) / minimum(extents)
 end
 
+"""
+    contains(shape::AbstractParticleShape, p)
+    contains(shape::AbstractParticleShape, x, y, z) -> Bool
+
+Return `true` if the Cartesian point `(x, y, z)` lies inside or on the boundary
+of `shape`.
+"""
 contains(shape::AbstractParticleShape, p) = contains(shape, _point3(p)...)
 contains(shape::AbstractParticleShape, x::Real, y::Real, z::Real) =
     throw(MethodError(contains, (shape, x, y, z)))
@@ -114,33 +121,70 @@ function normal_vectors(shape::AbstractParticleShape; ntheta=32, nphi=64)
     return [_normalize3(p) for p in surface_points(shape; ntheta=ntheta, nphi=nphi)]
 end
 
+"""
+    to_mesh(shape::AbstractParticleShape; resolution=:medium) -> SurfaceMesh
+
+Discretize the surface of `shape` into a triangular [`SurfaceMesh`](@ref).
+"""
 to_mesh(shape::AbstractParticleShape; resolution=:medium) =
     throw(MethodError(to_mesh, (shape,)))
 
+"""
+    ScaledShape(shape, factor)
+
+Uniformly scaled wrapper around `shape` (created via [`rescale`](@ref)).
+"""
 struct ScaledShape{S<:AbstractParticleShape} <: AbstractParticleShape
     shape::S
     factor::Float64
 end
 
+"""
+    TranslatedShape(shape, offset)
+
+Rigidly translated wrapper around `shape` (created via [`translate`](@ref)).
+"""
 struct TranslatedShape{S<:AbstractParticleShape} <: AbstractParticleShape
     shape::S
     offset::Point3
 end
 
+"""
+    RotatedShape(shape, R)
+
+Rigidly rotated wrapper around `shape` with `3×3` orthogonal rotation matrix `R`
+(created via [`rotate`](@ref)).
+"""
 struct RotatedShape{S<:AbstractParticleShape,T<:AbstractMatrix{<:Real}} <: AbstractParticleShape
     shape::S
     R::T
 end
 
+"""
+    rescale(shape::AbstractParticleShape, factor::Real) -> ScaledShape
+
+Return a uniformly rescaled copy of `shape` by positive `factor`.
+"""
 rescale(shape::AbstractParticleShape, factor::Real) =
     ScaledShape(shape, _require_positive("scale factor", factor))
 
+"""
+    translate(shape::AbstractParticleShape, offset) -> TranslatedShape
+    translate(shape::AbstractParticleShape, dx, dy, dz) -> TranslatedShape
+
+Return a copy of `shape` shifted by `(dx, dy, dz)`.
+"""
 translate(shape::AbstractParticleShape, offset) =
     TranslatedShape(shape, _point3(offset))
 
 translate(shape::AbstractParticleShape, dx::Real, dy::Real, dz::Real) =
     translate(shape, (dx, dy, dz))
 
+"""
+    rotate(shape::AbstractParticleShape, R::AbstractMatrix{<:Real}) -> RotatedShape
+
+Return a copy of `shape` rotated by the `3×3` rotation matrix `R`.
+"""
 function rotate(shape::AbstractParticleShape, R::AbstractMatrix{<:Real})
     size(R) == (3, 3) || throw(ArgumentError("rotation matrix must be 3x3"))
     return RotatedShape(shape, R)

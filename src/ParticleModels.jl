@@ -2,10 +2,45 @@ module ParticleModels
 
 import Base: contains
 
+"""
+    AbstractParticleShape
+
+Abstract supertype for all particle geometries. Subtypes implement
+[`contains`](@ref), [`volume`](@ref), [`surface_area`](@ref),
+[`bounding_box`](@ref), and [`to_mesh`](@ref).
+"""
 abstract type AbstractParticleShape end
+
+"""
+    AbstractMediumModel
+
+Abstract supertype for internal particle medium models evaluated via
+[`epsilon_at`](@ref).
+"""
 abstract type AbstractMediumModel end
+
+"""
+    AbstractDielectricModel
+
+Abstract supertype for frequency- and temperature-dependent complex relative
+permittivity models evaluated via [`epsilon`](@ref).
+"""
 abstract type AbstractDielectricModel end
+
+"""
+    AbstractMixingModel
+
+Abstract supertype for effective-medium dielectric mixing rules evaluated via
+[`effective_permittivity`](@ref) or [`mix`](@ref).
+"""
 abstract type AbstractMixingModel end
+
+"""
+    AbstractParticle
+
+Abstract supertype for complete scatterer descriptions pairing geometry and
+medium (see [`Particle`](@ref)).
+"""
 abstract type AbstractParticle end
 
 """
@@ -23,38 +58,17 @@ Particle(shape::S, medium::M; metadata=Dict{Symbol,Any}()) where
         {S<:AbstractParticleShape,M<:AbstractMediumModel} =
     Particle{S,M}(shape, medium, Dict{Symbol,Any}(metadata))
 
-include("geometry/GeometryBase.jl")
-include("geometry/SurfaceSampling.jl")
-include("geometry/AnalyticShapes.jl")
-include("geometry/RandomShapes.jl")
-include("geometry/FractalShapes.jl")
-include("geometry/HydrometeorShapes.jl")
-include("geometry/SnowCrystalShapes.jl")
-include("dielectrics/DielectricBase.jl")
-include("dielectrics/MaterialLibrary.jl")
-include("media/MediumBase.jl")
-include("mixing/MixingBase.jl")
-include("mixing/MaxwellGarnett.jl")
-include("mixing/Bruggeman.jl")
-include("mixing/Looyenga.jl")
-include("mixing/BMA.jl")
-include("mixing/EMA.jl")
-include("mixing/WienerBounds.jl")
-include("mixing/AdvancedEffectiveMedia.jl")
-include("media/HomogeneousMedium.jl")
-include("media/CoreShellMedium.jl")
-include("media/LayeredMedium.jl")
-include("media/RadialGradientMedium.jl")
-include("media/InclusionMedium.jl")
-include("media/MeltingParticleMedium.jl")
-include("media/MeltingSnowEmpiricalMedia.jl")
-include("geometry/Voxelization.jl")
-include("io/ExportOBJ.jl")
-include("io/ExportSTL.jl")
-include("io/ExportVTK.jl")
-include("adapters/TransitionMatricesAdapter.jl")
-include("validation/ValidationBase.jl")
-include("visualization/PlotParticles.jl")
+include("geometry/index.jl")
+include("dielectrics/index.jl")
+include("media/base.jl")
+include("mixing/index.jl")
+include("dielectrics/snow.jl")
+include("media/index.jl")
+include("geometry/voxelization.jl")
+include("io/index.jl")
+include("adapters/index.jl")
+include("validation/index.jl")
+include("visualization/index.jl")
 
 export AbstractParticleShape,
        AbstractMediumModel,
@@ -87,6 +101,15 @@ export AbstractParticleShape,
        RotatedShape,
        TranslatedShape,
        ConstantPermittivity,
+       AirPermittivity,
+       SingleDebyeModel,
+       DoubleDebyeModel,
+       WaterPermittivity,
+       IcePermittivity,
+       SnowPermittivity,
+       air_permittivity,
+       ice_permittivity,
+       water_permittivity,
        EffectiveMedium,
        MaxwellGarnettMixing,
        BruggemanMixing,
