@@ -71,6 +71,13 @@ function _monomer_circumradius(shape::AbstractParticleShape)
         return hypot(shape.radius, 0.5 * shape.height)
     elseif shape isa HexagonalPrism
         return hypot(shape.basal_radius, 0.5 * shape.height)
+    elseif shape isa HexagonalBullet
+        return max(hypot(shape.basal_radius, 0.5 * shape.column_length),
+            0.5 * shape.column_length + shape.tip_length)
+    elseif shape isa HollowHexagonalColumn
+        return hypot(shape.basal_radius, 0.5 * shape.height)
+    elseif shape isa SuperSpheroid
+        return shape.n >= 1.0 ? max(shape.a, shape.c) : hypot(shape.a, shape.a, shape.c)
     elseif shape isa ChebyshevParticle
         return shape.r0 * (1.0 + abs(shape.epsilon))
     elseif shape isa ConicalGraupel

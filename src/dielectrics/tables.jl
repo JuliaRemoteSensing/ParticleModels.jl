@@ -54,6 +54,8 @@ function parse_refractive_index_table(io::IO; format::Symbol=:whitespace,
     c_x, c_n, c_k = columns
     max_col = max(c_x, c_n, c_k)
     min(c_x, c_n, c_k) >= 1 || throw(ArgumentError("column indices must be >= 1"))
+    (c_x != c_n && c_x != c_k && c_n != c_k) ||
+        throw(ArgumentError("columns must specify three distinct indices, got $columns"))
 
     freqs = Float64[]
     epsilons = ComplexF64[]

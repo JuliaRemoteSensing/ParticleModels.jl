@@ -315,7 +315,11 @@ function _solve_ensemble_monomers(ens::ParticleModels.ParticleEnsemble, λ::Real
         slv_i = solvers[i] === nothing ?
             TransitionMatrices.recommend_solver(tm_shape, λ; backend=backend) :
             solvers[i]
-        T_base = get!(cache, (tm_shape, slv_i)) do
+        T_base = if isbitstype(typeof(tm_shape))
+            get!(cache, (tm_shape, slv_i)) do
+                TransitionMatrices.transition_matrix(tm_shape, λ, slv_i)
+            end
+        else
             TransitionMatrices.transition_matrix(tm_shape, λ, slv_i)
         end
         a, b, g = ens.rotations[i]

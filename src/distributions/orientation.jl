@@ -123,14 +123,15 @@ struct GaussianCantingOrientation <: AbstractOrientationDistribution
             throw(ArgumentError("mean_beta must lie in [0, π] (got $mean_beta)"))
         (isfinite(sb) && sb > 0.0) ||
             throw(ArgumentError("sigma_beta must be finite and positive (got $sigma_beta)"))
-        # Simpson integration of ∫_0^π exp(-(β - β₀)² / (2 σ²)) sin(β) dβ
-        n = max(256, ceil(Int, 40 * π / min(sb, π)))
-        isodd(n) && (n += 1)
-        h = π / n
+        # Simpson integration over active support [max(0, mb - 10*sb), min(π, mb + 10*sb)]
+        lo = max(0.0, mb - 10.0 * sb)
+        hi = min(π, mb + 10.0 * sb)
+        n = 256
+        h = (hi - lo) / n
         acc = 0.0
         inv2s2 = 0.5 / (sb * sb)
         @inbounds for i in 0:n
-            b = i * h
+            b = lo + i * h
             w = (i == 0 || i == n) ? 1.0 : (isodd(i) ? 4.0 : 2.0)
             acc += w * exp(-(b - mb)^2 * inv2s2) * sin(b)
         end
@@ -145,4 +146,39 @@ function orientation_pdf(dist::GaussianCantingOrientation, alpha::Real, beta::Re
     (0.0 <= b <= π) || return 0.0
     d = (b - dist.mean_beta) / dist.sigma_beta
     return dist.norm_factor * exp(-0.5 * d * d)
+end
+
+function orientation_quadrature(dist::GaussianCantingOrientation, n_beta::Integer;
+        n_alpha::Integer=1, n_gamma::Integer=1)
+    nb = Int(n_beta)
+    na = Int(n_alpha)
+    ng = Int(n_gamma)
+    (nb >= 1 && na >= 1 && ng >= 1) ||
+        throw(ArgumentError("n_beta, n_alpha, and n_gamma must all be >= 1"))
+    lo = max(0.0, dist.mean_beta - 8.0 * dist.sigma_beta)
+    hi = min(π, dist.mean_beta + 8.0 * dist.sigma_beta)
+    dalpha = 2π / na
+    dbeta = (hi - lo) / nb
+    dgamma = 2π / ng
+    angles = NTuple{3,Float64}[]
+    weights = Float64[]
+    sizehint!(angles, na * nb * ng)
+    sizehint!(weights, na * nb * ng)
+    for ia in 1:na
+        a = (ia - 0.5) * dalpha
+        for ib in 1:nb
+            b = lo + (ib - 0.5) * dbeta
+            sb = sin(b)
+            for ig in 1:ng
+                g = (ig - 0.5) * dgamma
+                w = orientation_pdf(dist, a, b, g) * sb * dalpha * dbeta * dgamma
+                push!(angles, (a, b, g))
+                push!(weights, w)
+            end
+        end
+    end
+    total = sum(weights)
+    total > 0.0 || throw(ArgumentError("orientation quadrature produced zero total weight"))
+    weights ./= total
+    return angles, weights
 end

@@ -22,6 +22,10 @@
     @test gc(0.0, 0.0, 0.0) > gc(0.0, deg2rad(20.0), 0.0) > gc(0.0, π / 2, 0.0)
     ang_g, w_g = orientation_quadrature(gc, 32)
     @test length(ang_g) == 32 && sum(w_g) ≈ 1.0
+    # Narrow sigma_beta (1e-4 rad) stays fast and never underflows quadrature weight
+    gc_narrow = GaussianCantingOrientation(0.0, 1e-4)
+    _, w_n = orientation_quadrature(gc_narrow, 32)
+    @test sum(w_n) ≈ 1.0 && all(>=(0.0), w_n)
     @test_throws ArgumentError GaussianCantingOrientation(0.0, 0.0)
     @test_throws ArgumentError GaussianCantingOrientation(4.0, 0.2)
 end

@@ -16,7 +16,7 @@ function raindrop_axis_ratio(D_m::Real; model::Symbol=:brandes2002)
     d = 1000.0 * D # diameter in mm
     d <= 9.0 || throw(ArgumentError("raindrop diameter ($d mm) must be <= 9.0 mm"))
     if model === :brandes2002
-        r = 0.9951 + 0.02510 * d - 0.03644 * d^2 + 0.00503 * d^3 - 0.0002492 * d^4
+        r = 0.9951 + 0.02510 * d - 0.03644 * d^2 + 0.005303 * d^3 - 0.0002492 * d^4
         return clamp(r, 0.4, 1.0)
     elseif model === :thurai2007
         if d < 0.7

@@ -93,6 +93,18 @@ jobs:
             T_grad = TransitionMatrices.transition_matrix(p_grad, λ, TransitionMatrices.IITM(2, 6, 8, 8))
             @test TransitionMatrices.scattering_cross_section(T_grad, λ) > 0
 
+            # 6. Heterogeneous rotated ParticleEnsemble & GaussianCantingOrientation
+            p_m1 = ParticleModels.Particle(ParticleModels.Sphere(0.25), ParticleModels.HomogeneousMedium(2.25 + 0.02im))
+            p_m2 = ParticleModels.Particle(ParticleModels.Spheroid(0.2, 0.35), ParticleModels.HomogeneousMedium(3.0 + 0.05im))
+            ens = ParticleModels.ParticleEnsemble([p_m1, p_m2], [(0.0, 0.0, 0.0), (0.9, 0.0, 0.0)];
+                rotations=[(0.0, 0.0, 0.0), (0.2, 0.4, 0.1)])
+            T_ens = TransitionMatrices.cluster_transition_matrix(ens, λ, 3; linear_solver=:lu)
+            @test TransitionMatrices.extinction_cross_section(T_ens, λ) >
+                  TransitionMatrices.scattering_cross_section(T_ens, λ) > 0
+            gc = ParticleModels.GaussianCantingOrientation(0.0, deg2rad(15.0))
+            T_avg = TransitionMatrices.orientation_average(T_sph, gc; Nα=4, Nβ=8, Nγ=4)
+            @test isfinite(real(T_avg[1, 1]))
+
             input = ParticleModels.transition_matrix_input(p_sph; frequency=10e9, temperature=273.15)
             @test input.solver_package == :TransitionMatrices
           '
