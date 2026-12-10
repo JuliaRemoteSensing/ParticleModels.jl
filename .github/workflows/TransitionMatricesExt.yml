@@ -103,7 +103,7 @@ jobs:
                   TransitionMatrices.scattering_cross_section(T_ens, λ) > 0
             gc = ParticleModels.GaussianCantingOrientation(0.0, deg2rad(15.0))
             T_avg = TransitionMatrices.orientation_average(T_sph, gc; Nα=4, Nβ=8, Nγ=4)
-            @test isfinite(real(T_avg[1, 1]))
+            @test TransitionMatrices.extinction_cross_section(T_avg, λ) > 0
 
             input = ParticleModels.transition_matrix_input(p_sph; frequency=10e9, temperature=273.15)
             @test input.solver_package == :TransitionMatrices
