@@ -73,7 +73,7 @@ Uniform 3D random orientation distribution over SO(3):
 struct RandomOrientation <: AbstractOrientationDistribution end
 
 orientation_pdf(::RandomOrientation, alpha::Real, beta::Real, gamma::Real) =
-    inv(8.0 * π * π)
+    (0.0 <= Float64(beta) <= π) ? inv(8.0 * π * π) : 0.0
 
 """
     FixedOrientation(alpha, beta, gamma)
@@ -99,6 +99,8 @@ orientation_pdf(::FixedOrientation, alpha::Real, beta::Real, gamma::Real) =
 
 function orientation_quadrature(dist::FixedOrientation, n_beta::Integer=1;
         n_alpha::Integer=1, n_gamma::Integer=1)
+    (Int(n_beta) >= 1 && Int(n_alpha) >= 1 && Int(n_gamma) >= 1) ||
+        throw(ArgumentError("n_beta, n_alpha, and n_gamma must all be >= 1"))
     return [(dist.alpha, dist.beta, dist.gamma)], [1.0]
 end
 

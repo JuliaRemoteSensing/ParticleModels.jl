@@ -18,11 +18,18 @@
     @test is_non_overlapping(ens_pack)
     @test minimum_gap(ens_pack) ≈ 0.05
 
-    # Overlapping detection
+    # Overlapping detection + tol validation
     ens_ov = ParticleEnsemble([0.3, 0.3], [(0.0, 0.0, 0.0), (0.4, 0.0, 0.0)],
         HomogeneousMedium(2.25 + 0.01im))
     @test !is_non_overlapping(ens_ov)
     @test minimum_gap(ens_ov) < 0.0
+    @test_throws ArgumentError is_non_overlapping(ens_ov; tol=NaN)
+    @test_throws ArgumentError is_non_overlapping(ens_ov; tol=1.0)
+
+    # Tight bounding_box & volume_fraction for slender cylinder (not circumsphere-inflated!)
+    ens_cyl = ParticleEnsemble([Particle(Cylinder(0.1, 10.0), HomogeneousMedium(2.25 + 0.01im))],
+        [(0.0, 0.0, 0.0)])
+    @test isapprox(volume_fraction(ens_cyl), π / 4; rtol=1e-12)
 
     @test_throws ArgumentError ParticleEnsemble(Particle[], NTuple{3,Float64}[])
     @test_throws ArgumentError ParticleEnsemble([p1], [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)])

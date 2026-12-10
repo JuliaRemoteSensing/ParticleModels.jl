@@ -77,11 +77,25 @@ function _monomer_circumradius(shape::AbstractParticleShape)
     elseif shape isa HollowHexagonalColumn
         return hypot(shape.basal_radius, 0.5 * shape.height)
     elseif shape isa SuperSpheroid
-        return shape.n >= 1.0 ? max(shape.a, shape.c) : hypot(shape.a, shape.a, shape.c)
+        if shape.n >= 1.0
+            return max(shape.a, shape.c)
+        end
+        q = 2.0 / (1.0 - shape.n)
+        return (2.0 * shape.a^q + shape.c^q)^(1.0 / q)
     elseif shape isa ChebyshevParticle
         return shape.r0 * (1.0 + abs(shape.epsilon))
+    elseif shape isa BeardChuangRaindrop
+        return maximum(radius_at(shape, π * i / 180) for i in 0:180)
     elseif shape isa ConicalGraupel
         return max(shape.radius, shape.cone_height)
+    elseif shape isa FractalAggregate
+        return maximum(hypot(p...) for p in shape.positions) + shape.monomer_radius
+    elseif shape isa RotatedShape
+        return _monomer_circumradius(shape.shape)
+    elseif shape isa ScaledShape
+        return shape.factor * _monomer_circumradius(shape.shape)
+    elseif shape isa TranslatedShape
+        return hypot(shape.offset...) + _monomer_circumradius(shape.shape)
     end
     lo, hi = bounding_box(shape)
     rm = 0.0
@@ -95,18 +109,23 @@ end
 volume(ens::ParticleEnsemble) = sum(volume(p.shape) for p in ens.particles)
 
 function bounding_box(ens::ParticleEnsemble)
-    rads = [_monomer_circumradius(p.shape) for p in ens.particles]
-    lo = (
-        minimum(ens.positions[i][1] - rads[i] for i in eachindex(rads)),
-        minimum(ens.positions[i][2] - rads[i] for i in eachindex(rads)),
-        minimum(ens.positions[i][3] - rads[i] for i in eachindex(rads)),
-    )
-    hi = (
-        maximum(ens.positions[i][1] + rads[i] for i in eachindex(rads)),
-        maximum(ens.positions[i][2] + rads[i] for i in eachindex(rads)),
-        maximum(ens.positions[i][3] + rads[i] for i in eachindex(rads)),
-    )
-    return (lo, hi)
+    xmin, ymin, zmin = Inf, Inf, Inf
+    xmax, ymax, zmax = -Inf, -Inf, -Inf
+    for i in eachindex(ens.particles)
+        sh = ens.particles[i].shape
+        a, b, g = ens.rotations[i]
+        if a != 0.0 || b != 0.0 || g != 0.0
+            sh = rotate(sh, _rot_zyz_matrix(a, b, g))
+        end
+        lo, hi = bounding_box(translate(sh, ens.positions[i]))
+        lo[1] < xmin && (xmin = lo[1])
+        lo[2] < ymin && (ymin = lo[2])
+        lo[3] < zmin && (zmin = lo[3])
+        hi[1] > xmax && (xmax = hi[1])
+        hi[2] > ymax && (ymax = hi[2])
+        hi[3] > zmax && (zmax = hi[3])
+    end
+    return ((xmin, ymin, zmin), (xmax, ymax, zmax))
 end
 
 """
@@ -138,10 +157,12 @@ Return `true` if all monomer circumscribing spheres in `ens` are pairwise
 non-overlapping within relative tolerance `tol` (required by STMM).
 """
 function is_non_overlapping(ens::ParticleEnsemble; tol::Real=1e-12)
+    tf = Float64(tol)
+    (isfinite(tf) && 0.0 <= tf < 1.0) ||
+        throw(ArgumentError("tol must be finite and in [0, 1) (got $tol)"))
     n = length(ens.particles)
     n <= 1 && return true
     rads = [_monomer_circumradius(p.shape) for p in ens.particles]
-    tf = Float64(tol)
     @inbounds for i in 1:(n - 1), j in (i + 1):n
         d = hypot(ens.positions[i][1] - ens.positions[j][1],
                   ens.positions[i][2] - ens.positions[j][2],

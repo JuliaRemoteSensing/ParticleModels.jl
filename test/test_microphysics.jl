@@ -7,8 +7,10 @@
         @test 0.9 < ar1 <= 1.0
         @test ar1 > ar3 > ar5 > 0.5
     end
+    @test 0.5 < raindrop_axis_ratio(9.0 * 1e-3; model=:brandes2002) < 0.6 # exact 9 mm boundary without ULP fail
     @test_throws ArgumentError raindrop_axis_ratio(10.0e-3)
     @test_throws ArgumentError raindrop_axis_ratio(2.0e-3; model=:unknown)
+    @test_throws ArgumentError MassDiameterRelation(Inf, 1.9)
 
     # raindrop_particle preserves equivolumetric diameter
     rp_bc = raindrop_particle(3.0e-3; shape_model=:beard_chuang)
@@ -34,4 +36,7 @@
     @test sp.shape isa Spheroid
     eps_s = epsilon_at(sp.medium, 0.0, 0.0, 0.0, 10e9, 272.15)
     @test real(eps_s) > 1.0 && imag(eps_s) > 0.0
+    # Wet/melting snow works above 273.15 K (ice inclusions stay at 0 °C)
+    eps_melt = epsilon_at(sp.medium, 0.0, 0.0, 0.0, 10e9, 275.15)
+    @test real(eps_melt) > 1.0 && imag(eps_melt) > 0.0
 end

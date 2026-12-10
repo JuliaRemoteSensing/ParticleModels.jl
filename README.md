@@ -43,7 +43,7 @@ dependency overhead:
 ```julia
 using ParticleModels, TransitionMatrices
 
-p   = Particle(Spheroid(0.8, 0.5), HomogeneousMedium(water_permittivity()))
+p   = Particle(ParticleModels.Spheroid(0.8, 0.5), HomogeneousMedium(water_permittivity()))
 slv = recommend_solver(p, 2π; frequency=10e9, temperature=273.15)
 𝐓   = transition_matrix(p, 2π, slv; frequency=10e9, temperature=273.15)
 
@@ -52,11 +52,12 @@ Csca = scattering_cross_section(𝐓, 2π)
 ```
 
 All built-in analytic shapes (`Sphere`, `Spheroid`, `Ellipsoid`, `Cylinder`,
-`HexagonalPrism`), `CoreShellMedium`, non-overlapping `SnowAggregate`, and
-arbitrary irregular or inhomogeneous models (`BulletRosette`, `DendriteSnowflake`,
-`MeltingSnowflake`, `RadialGradientMedium`, etc.) convert directly to
-`TransitionMatrices.AbstractShape` with passive ``e^{-i\omega t}`` refractive
-index normalization (``\operatorname{Im}(m) \ge 0``).
+`HexagonalPrism`, `ChebyshevParticle`, `SuperSpheroid`, `HexagonalBullet`),
+`CoreShellMedium`, `FractalAggregate`, `ParticleEnsemble` (`cluster_transition_matrix`,
+`cluster_scattering_properties`), and arbitrary irregular or inhomogeneous models
+(`BulletRosette`, `BeardChuangRaindrop`, `DendriteSnowflake`, `MeltingSnowflake`,
+`RadialGradientMedium`, etc.) convert directly to `TransitionMatrices.AbstractShape`
+with passive ``e^{-i\omega t}`` refractive-index normalization (``\operatorname{Im}(m) \ge 0``).
 
 ## Features
 

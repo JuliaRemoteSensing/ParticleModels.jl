@@ -45,16 +45,19 @@ struct SnowPermittivity{M<:AbstractMixingModel,I<:AbstractDielectricModel,
 end
 
 function epsilon(model::SnowPermittivity, frequency::Real, temperature::Real)
+    T = Float64(temperature)
+    # Unmelted ice inclusions in wet/melting snow remain at <= 273.15 K
+    T_ice = (model.liquid_water_fraction > 0.0 && T > 273.15) ? 273.15 : T
     f_ice = clamp(model.density / _ICE_DENSITY_KG_M3, 0.0, 1.0)
     f_air = 1.0 - f_ice
     eps_dry = if f_air == 0.0
-        epsilon(model.ice, frequency, temperature)
+        epsilon(model.ice, frequency, T_ice)
     else
         effective_permittivity(model.mixing, [model.air, model.ice], [f_air, f_ice];
-            frequency=frequency, temperature=temperature)
+            frequency=frequency, temperature=T_ice)
     end
     model.liquid_water_fraction == 0.0 && return eps_dry
     fw = model.liquid_water_fraction
-    eps_w = epsilon(model.water, frequency, temperature)
+    eps_w = epsilon(model.water, frequency, T)
     return _effective_permittivity(model.mixing, ComplexF64[eps_dry, eps_w], [1.0 - fw, fw])
 end

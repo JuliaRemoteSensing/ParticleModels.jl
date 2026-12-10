@@ -60,7 +60,7 @@ struct BeardChuangRaindrop <: AbstractParticleShape
             diameter_mm::Union{Nothing,Real}=nothing)
         r0 = _require_positive("equiv_radius", equiv_radius)
         d_mm = isnothing(diameter_mm) ? (2000.0 * r0) : _require_positive("diameter_mm", diameter_mm)
-        d_mm <= 9.0 || throw(ArgumentError("BeardChuangRaindrop diameter_mm must be <= 9.0 mm (got $d_mm)"))
+        d_mm <= 9.0 + 1e-12 || throw(ArgumentError("BeardChuangRaindrop diameter_mm must be <= 9.0 mm (got $d_mm)"))
         coeffs = _beard_chuang_coeffs(d_mm)
         return new(r0, d_mm, coeffs)
     end

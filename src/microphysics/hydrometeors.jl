@@ -14,7 +14,7 @@ Supported `model` choices:
 function raindrop_axis_ratio(D_m::Real; model::Symbol=:brandes2002)
     D = _require_positive("D_m", D_m)
     d = 1000.0 * D # diameter in mm
-    d <= 9.0 || throw(ArgumentError("raindrop diameter ($d mm) must be <= 9.0 mm"))
+    d <= 9.0 + 1e-12 || throw(ArgumentError("raindrop diameter ($d mm) must be <= 9.0 mm"))
     if model === :brandes2002
         r = 0.9951 + 0.02510 * d - 0.03644 * d^2 + 0.005303 * d^3 - 0.0002492 * d^4
         return clamp(r, 0.4, 1.0)
@@ -157,9 +157,9 @@ end
                   liquid_water_fraction=0.0, aspect_ratio=0.6,
                   mixing=MaxwellGarnettMixing()) -> Particle
 
-Construct a soft-spheroid snow [`Particle`](@ref) of diameter `D_m` (in m)
-whose effective density is derived from `mass_relation` and mapped into
-[`SnowPermittivity`](@ref).
+Construct a mass-conserving soft-spheroid snow [`Particle`](@ref) of
+volume-equivalent diameter `D_m` (in m) whose effective density is derived from
+`mass_relation` and mapped into [`SnowPermittivity`](@ref).
 """
 function snow_particle(D_m::Real; mass_relation::MassDiameterRelation=brown_francis_1995(),
         liquid_water_fraction::Real=0.0, aspect_ratio::Real=0.6,

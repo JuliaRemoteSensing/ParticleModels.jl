@@ -29,6 +29,13 @@
         @test epsilon(tab_file, f_3um, 266.0) ≈ conj(epsilon(tab, f_3um, 266.0))
     end
 
+    # UTF-8 BOM, quoted CSV fields, and Fortran D-exponents (OPAC/HITRAN style)
+    opac_str = "\ufeff\"0.50\",\"1.313\",\"1.84D-09\"\r\n\"1.00\",\"1.302\",\"1.95d-06\"\r\n"
+    tab_opac = parse_refractive_index_table(opac_str; format=:csv, x_unit=:um)
+    @test epsilon(tab_opac, 299792458.0 / 0.5e-6, 293.15) ≈ ComplexF64(1.313, 1.84e-9)^2
+
     @test_throws ArgumentError parse_refractive_index_table(wb_str; format=:bad)
     @test_throws ArgumentError parse_refractive_index_table(wb_str; x_unit=:cm)
+    @test_throws ArgumentError parse_refractive_index_table(wb_str; columns=(1, 2, 2))
+    @test_throws ArgumentError parse_refractive_index_table("0.5 -1.31 0.2\n1.0 -1.30 0.3\n")
 end

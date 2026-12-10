@@ -18,7 +18,7 @@ packages compose like peers without any hard core dependency:
 ```julia
 using ParticleModels, TransitionMatrices
 
-p = Particle(Spheroid(0.8, 0.5), HomogeneousMedium(3.0 - 0.1im))
+p = Particle(ParticleModels.Spheroid(0.8, 0.5), HomogeneousMedium(water_permittivity()))
 tm_shape = to_transition_matrices_shape(p; frequency=10e9, temperature=273.15)
 slv = recommend_solver(p, 2π; frequency=10e9, temperature=273.15)
 𝐓 = transition_matrix(p, 2π, slv; frequency=10e9, temperature=273.15)

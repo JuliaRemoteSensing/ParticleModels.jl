@@ -13,8 +13,9 @@ end
 _point3(p) = (Float64(p[1]), Float64(p[2]), Float64(p[3]))
 
 function _require_positive(name, value)
-    value > 0 || throw(ArgumentError("$name must be positive"))
-    return Float64(value)
+    v = Float64(value)
+    (isfinite(v) && v > 0) || throw(ArgumentError("$name must be finite and positive"))
+    return v
 end
 
 function _norm3(v)

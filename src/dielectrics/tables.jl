@@ -63,9 +63,8 @@ function parse_refractive_index_table(io::IO; format::Symbol=:whitespace,
     for raw_line in eachline(io)
         line_no += 1
         line_no <= skip_n && continue
-        line = strip(raw_line)
+        line = strip(line_no == 1 ? lstrip(raw_line, '\ufeff') : raw_line)
         (isempty(line) || startswith(line, comment)) && continue
-        # Strip inline comments if present
         cpos = findfirst(==(comment), line)
         if cpos !== nothing
             line = strip(SubString(line, 1, prevind(line, cpos)))
@@ -74,9 +73,18 @@ function parse_refractive_index_table(io::IO; format::Symbol=:whitespace,
         parts = format === :csv ? split(line, ',') : split(line)
         length(parts) >= max_col ||
             throw(ArgumentError("line $line_no has $(length(parts)) columns, expected at least $max_col"))
-        x_val = parse(Float64, strip(parts[c_x]))
-        n_val = parse(Float64, strip(parts[c_n]))
-        k_val = abs(parse(Float64, strip(parts[c_k])))
+        _parse_num(s) = begin
+            tok = replace(strip(strip(s), ['"', '\'']), 'D' => 'e', 'd' => 'e')
+            val = tryparse(Float64, tok)
+            (val === nothing || !isfinite(val)) &&
+                throw(ArgumentError("line $line_no contains invalid numeric token $(repr(s))"))
+            val
+        end
+        x_val = _parse_num(parts[c_x])
+        n_val = _parse_num(parts[c_n])
+        k_val = abs(_parse_num(parts[c_k]))
+        n_val >= 0.0 ||
+            throw(ArgumentError("line $line_no has negative real refractive index n = $n_val"))
         f_hz = _x_to_frequency_hz(x_val, x_unit)
         isfinite(f_hz) || throw(ArgumentError("line $line_no overflows frequency conversion"))
         m = convention === :exp_minus_iwt ? ComplexF64(n_val, k_val) : ComplexF64(n_val, -k_val)

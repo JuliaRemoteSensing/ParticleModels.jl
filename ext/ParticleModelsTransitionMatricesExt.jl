@@ -35,16 +35,18 @@ function _shape_rmax(shape::ParticleModels.AbstractParticleShape)
         return hypot(shape.basal_radius, 0.5 * shape.height)
     elseif shape isa ParticleModels.ChebyshevParticle
         return shape.r0 * (1.0 + abs(shape.epsilon))
+    elseif shape isa ParticleModels.BeardChuangRaindrop
+        return maximum(ParticleModels.radius_at(shape, π * i / 180) for i in 0:180)
     elseif shape isa ParticleModels.ConicalGraupel
         return max(shape.radius, shape.cone_height)
     elseif shape isa ParticleModels.FractalAggregate
         return maximum(hypot(p...) for p in shape.positions) + shape.monomer_radius
     end
-    # Use surface mesh vertices when available to avoid √3 bounding-box inflation
+    # Use medium mesh with 1.5% safety margin so IITM radial grid never clips surface maxima
     try
-        mesh = ParticleModels.to_mesh(shape; resolution=:low)
+        mesh = ParticleModels.to_mesh(shape; resolution=:medium)
         if !isempty(mesh.vertices)
-            return maximum(hypot(v...) for v in mesh.vertices)
+            return 1.015 * maximum(hypot(v...) for v in mesh.vertices)
         end
     catch
     end
@@ -299,28 +301,47 @@ end
 function _solve_ensemble_monomers(ens::ParticleModels.ParticleEnsemble, λ::Real;
         monomer_solver=nothing, frequency::Real=0.0, temperature::Real=293.15,
         epsilon_medium::Number=1.0 + 0im, passive::Bool=true,
+        check_overlap::Bool=true,
         backend::TransitionMatrices.AbstractComputeBackend=TransitionMatrices.CPUBackend())
     n = length(ens.particles)
     solvers = monomer_solver isa AbstractVector ? monomer_solver : fill(monomer_solver, n)
     length(solvers) == n ||
         throw(ArgumentError("monomer_solver length ($(length(solvers))) must match ensemble ($n)"))
-    cache = Dict{Any,TransitionMatrices.AbstractTransitionMatrix}()
-    Ts = Vector{TransitionMatrices.AbstractTransitionMatrix}(undef, n)
+    tm_shapes = Vector{TransitionMatrices.AbstractShape}(undef, n)
     rads = Vector{Float64}(undef, n)
     for i in 1:n
-        p = ens.particles[i]
-        tm_shape = ParticleModels.to_transition_matrices_shape(p; frequency=frequency,
-            temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
+        tm_shape = ParticleModels.to_transition_matrices_shape(ens.particles[i];
+            frequency=frequency, temperature=temperature,
+            epsilon_medium=epsilon_medium, passive=passive)
+        tm_shapes[i] = tm_shape
         rads[i] = Float64(TransitionMatrices.rmax(tm_shape))
+    end
+    if check_overlap
+        for i in 1:(n - 1), j in (i + 1):n
+            d = hypot(ens.positions[i][1] - ens.positions[j][1],
+                      ens.positions[i][2] - ens.positions[j][2],
+                      ens.positions[i][3] - ens.positions[j][3])
+            if d < (rads[i] + rads[j]) * (1.0 - 1e-12)
+                throw(ArgumentError("Constituent circumscribing spheres $i and $j overlap (distance $d < $(rads[i] + rads[j]))"))
+            end
+        end
+    end
+
+    cache = Dict{Any,TransitionMatrices.AbstractTransitionMatrix}()
+    Ts = Vector{TransitionMatrices.AbstractTransitionMatrix}(undef, n)
+    for i in 1:n
+        tm_shape = tm_shapes[i]
         slv_i = solvers[i] === nothing ?
             TransitionMatrices.recommend_solver(tm_shape, λ; backend=backend) :
             solvers[i]
-        T_base = if isbitstype(typeof(tm_shape))
-            get!(cache, (tm_shape, slv_i)) do
+        key = isbitstype(typeof(tm_shape)) ? (tm_shape, slv_i) : (objectid(ens.particles[i]), slv_i)
+        T_base = get!(cache, key) do
+            if slv_i isa Union{TransitionMatrices.IITM,TransitionMatrices.ConformalIITM,
+                    TransitionMatrices.SurfaceIntegral,TransitionMatrices.AdaptiveSurfaceIntegral}
+                TransitionMatrices.transition_matrix(tm_shape, λ, slv_i; backend=backend)
+            else
                 TransitionMatrices.transition_matrix(tm_shape, λ, slv_i)
             end
-        else
-            TransitionMatrices.transition_matrix(tm_shape, λ, slv_i)
         end
         a, b, g = ens.rotations[i]
         Ts[i] = (a == 0.0 && b == 0.0 && g == 0.0) ? T_base :
@@ -333,11 +354,13 @@ function TransitionMatrices.cluster_transition_matrix(ens::ParticleModels.Partic
         λ::Real, nₘₐₓ::Integer;
         monomer_solver=nothing, frequency::Real=0.0, temperature::Real=293.15,
         epsilon_medium::Number=1.0 + 0im, passive::Bool=true,
+        check_overlap::Bool=true,
         backend::TransitionMatrices.AbstractComputeBackend=TransitionMatrices.CPUBackend(),
         kwargs...)
     Ts, rads = _solve_ensemble_monomers(ens, λ; monomer_solver=monomer_solver,
         frequency=frequency, temperature=temperature,
-        epsilon_medium=epsilon_medium, passive=passive, backend=backend)
+        epsilon_medium=epsilon_medium, passive=passive,
+        check_overlap=check_overlap, backend=backend)
     return TransitionMatrices.cluster_transition_matrix(Ts, ens.positions, λ, nₘₐₓ;
         radii=rads, backend=backend, kwargs...)
 end
@@ -346,13 +369,20 @@ function TransitionMatrices.cluster_scattering_properties(ens::ParticleModels.Pa
         λ::Real;
         monomer_solver=nothing, frequency::Real=0.0, temperature::Real=293.15,
         epsilon_medium::Number=1.0 + 0im, passive::Bool=true,
+        check_overlap::Bool=true,
         backend::TransitionMatrices.AbstractComputeBackend=TransitionMatrices.CPUBackend(),
         kwargs...)
     Ts, rads = _solve_ensemble_monomers(ens, λ; monomer_solver=monomer_solver,
         frequency=frequency, temperature=temperature,
-        epsilon_medium=epsilon_medium, passive=passive, backend=backend)
+        epsilon_medium=epsilon_medium, passive=passive,
+        check_overlap=check_overlap, backend=backend)
     return TransitionMatrices.cluster_scattering_properties(Ts, ens.positions, λ;
         radii=rads, backend=backend, kwargs...)
+end
+
+function TransitionMatrices.orientation_average(𝐓::TransitionMatrices.AbstractTransitionMatrix,
+        fo::ParticleModels.FixedOrientation; kwargs...)
+    return TransitionMatrices.rotate(𝐓, TransitionMatrices.RotZYZ(fo.alpha, fo.beta, fo.gamma))
 end
 
 end
