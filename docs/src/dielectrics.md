@@ -15,7 +15,7 @@ where `frequency` is in Hz and `temperature` is in K.
 - [`SingleDebyeModel`](@ref) & [`DoubleDebyeModel`](@ref): single- and double-relaxation Debye models.
 - [`ColeColeModel`](@ref) & [`HavriliakNegamiModel`](@ref): broadened and asymmetric relaxation models.
 - [`DrudeModel`](@ref), [`LorentzModel`](@ref), & [`DrudeLorentzModel`](@ref): free-electron metals, plasmonic particles, black carbon, and optical/IR mineral dust vibrational resonances.
-- [`TabulatedPermittivity`](@ref): linear or log-frequency interpolation of tabulated complex permittivities or refractive-index spectra (supports Warren & Brandt 2008 ice, OPAC aerosols, HITRAN, etc.).
+- [`TabulatedPermittivity`](@ref): linear or log-frequency interpolation of tabulated complex permittivities or refractive-index spectra, paired with [`parse_refractive_index_table`](@ref) and [`load_refractive_index_table`](@ref) for Warren & Brandt (2008) ice, `refractiveindex.info` CSV, OPAC aerosols, and HITRAN databases.
 
 ## Atmospheric & Ocean Water
 

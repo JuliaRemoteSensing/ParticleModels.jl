@@ -47,7 +47,8 @@ the raw branch).
   - `HexagonalBullet` -> `TransitionMatrices.Bullet(6, basal_radius, column_length, tip_length, m)`
 - Multi-interface & cluster models (`TransitionMatrices.jl >= 0.8`):
   - `Sphere` / `Spheroid` with `CoreShellMedium` -> `TransitionMatrices.CoreShellShape`
-  - `FractalAggregate` & non-overlapping homogeneous `SnowAggregate` -> `TransitionMatrices.ClusterShape`
+  - `FractalAggregate`, unrotated `ParticleEnsemble`, & non-overlapping homogeneous `SnowAggregate` -> `TransitionMatrices.ClusterShape`
+  - General heterogeneous/rotated `ParticleEnsemble`: call `TransitionMatrices.cluster_transition_matrix(ens, λ, nₘₐₓ; ...)` or `TransitionMatrices.cluster_scattering_properties(ens, λ; ...)` directly (automatic monomer deduplication and Z-Y-Z rotation).
 - Universal fallback for all other shapes and inhomogeneous media
   (`GaussianRandomSphere`, `BulletRosette`, `DendriteSnowflake`,
   `MeltingSnowflake`, `RadialGradientMedium`, `LayeredMedium`,

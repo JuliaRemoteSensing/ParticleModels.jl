@@ -65,6 +65,7 @@ include("media/base.jl")
 include("mixing/index.jl")
 include("dielectrics/snow.jl")
 include("media/index.jl")
+include("microphysics/index.jl")
 include("geometry/voxelization.jl")
 include("io/index.jl")
 include("adapters/index.jl")
@@ -120,8 +121,29 @@ export AbstractParticleShape,
        mean_diameter,
        effective_radius,
        size_quadrature,
+       AbstractOrientationDistribution,
+       RandomOrientation,
+       FixedOrientation,
+       GaussianCantingOrientation,
+       orientation_pdf,
+       orientation_quadrature,
+       ParticleEnsemble,
+       minimum_gap,
+       is_non_overlapping,
+       volume_fraction,
        monomer_positions,
        radius_of_gyration,
+       raindrop_axis_ratio,
+       raindrop_particle,
+       MassDiameterRelation,
+       brown_francis_1995,
+       hogan_2012,
+       heymsfield_2010,
+       particle_mass,
+       effective_snow_density,
+       snow_particle,
+       parse_refractive_index_table,
+       load_refractive_index_table,
        ConstantPermittivity,
        AirPermittivity,
        SingleDebyeModel,

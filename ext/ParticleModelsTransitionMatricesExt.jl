@@ -280,4 +280,75 @@ function TransitionMatrices.transition_matrix(particle::ParticleModels.Particle,
     return TransitionMatrices.transition_matrix(tm_shape, λ, slv; kwargs...)
 end
 
+# ── ParticleEnsemble -> ClusterShape / cluster_transition_matrix / QMC ────────
+
+function ParticleModels._to_transition_matrices_shape_ext(::Module,
+        ens::ParticleModels.ParticleEnsemble;
+        frequency::Real=0.0, temperature::Real=293.15,
+        epsilon_medium::Number=1.0 + 0im, passive::Bool=true)
+    any(r -> r != (0.0, 0.0, 0.0), ens.rotations) &&
+        throw(ArgumentError("ParticleEnsemble contains rotated monomers; pass it directly to `cluster_transition_matrix(ens, λ, nₘₐₓ)` or `cluster_scattering_properties(ens, λ)`"))
+    tm_shapes = TransitionMatrices.AbstractShape[
+        ParticleModels.to_transition_matrices_shape(p; frequency=frequency,
+            temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
+        for p in ens.particles
+    ]
+    return TransitionMatrices.ClusterShape(tm_shapes, copy(ens.positions))
+end
+
+function _solve_ensemble_monomers(ens::ParticleModels.ParticleEnsemble, λ::Real;
+        monomer_solver=nothing, frequency::Real=0.0, temperature::Real=293.15,
+        epsilon_medium::Number=1.0 + 0im, passive::Bool=true,
+        backend::TransitionMatrices.AbstractComputeBackend=TransitionMatrices.CPUBackend())
+    n = length(ens.particles)
+    solvers = monomer_solver isa AbstractVector ? monomer_solver : fill(monomer_solver, n)
+    length(solvers) == n ||
+        throw(ArgumentError("monomer_solver length ($(length(solvers))) must match ensemble ($n)"))
+    cache = Dict{Any,TransitionMatrices.AbstractTransitionMatrix}()
+    Ts = Vector{TransitionMatrices.AbstractTransitionMatrix}(undef, n)
+    rads = Vector{Float64}(undef, n)
+    for i in 1:n
+        p = ens.particles[i]
+        tm_shape = ParticleModels.to_transition_matrices_shape(p; frequency=frequency,
+            temperature=temperature, epsilon_medium=epsilon_medium, passive=passive)
+        rads[i] = Float64(TransitionMatrices.rmax(tm_shape))
+        slv_i = solvers[i] === nothing ?
+            TransitionMatrices.recommend_solver(tm_shape, λ; backend=backend) :
+            solvers[i]
+        T_base = get!(cache, (tm_shape, slv_i)) do
+            TransitionMatrices.transition_matrix(tm_shape, λ, slv_i)
+        end
+        a, b, g = ens.rotations[i]
+        Ts[i] = (a == 0.0 && b == 0.0 && g == 0.0) ? T_base :
+            TransitionMatrices.rotate(T_base, TransitionMatrices.RotZYZ(a, b, g))
+    end
+    return Ts, rads
+end
+
+function TransitionMatrices.cluster_transition_matrix(ens::ParticleModels.ParticleEnsemble,
+        λ::Real, nₘₐₓ::Integer;
+        monomer_solver=nothing, frequency::Real=0.0, temperature::Real=293.15,
+        epsilon_medium::Number=1.0 + 0im, passive::Bool=true,
+        backend::TransitionMatrices.AbstractComputeBackend=TransitionMatrices.CPUBackend(),
+        kwargs...)
+    Ts, rads = _solve_ensemble_monomers(ens, λ; monomer_solver=monomer_solver,
+        frequency=frequency, temperature=temperature,
+        epsilon_medium=epsilon_medium, passive=passive, backend=backend)
+    return TransitionMatrices.cluster_transition_matrix(Ts, ens.positions, λ, nₘₐₓ;
+        radii=rads, backend=backend, kwargs...)
+end
+
+function TransitionMatrices.cluster_scattering_properties(ens::ParticleModels.ParticleEnsemble,
+        λ::Real;
+        monomer_solver=nothing, frequency::Real=0.0, temperature::Real=293.15,
+        epsilon_medium::Number=1.0 + 0im, passive::Bool=true,
+        backend::TransitionMatrices.AbstractComputeBackend=TransitionMatrices.CPUBackend(),
+        kwargs...)
+    Ts, rads = _solve_ensemble_monomers(ens, λ; monomer_solver=monomer_solver,
+        frequency=frequency, temperature=temperature,
+        epsilon_medium=epsilon_medium, passive=passive, backend=backend)
+    return TransitionMatrices.cluster_scattering_properties(Ts, ens.positions, λ;
+        radii=rads, backend=backend, kwargs...)
+end
+
 end

@@ -153,22 +153,23 @@ function to_transition_matrices(particle::Particle; frequency::Real=0.0,
     )
 end
 
-function _to_transition_matrices_shape_ext(::Nothing, ::Particle; kwargs...)
+function _to_transition_matrices_shape_ext(::Nothing, ::Union{Particle,ParticleEnsemble}; kwargs...)
     throw(ArgumentError("load TransitionMatrices.jl to enable concrete shape conversion: `using TransitionMatrices, ParticleModels`"))
 end
 
 """
     to_transition_matrices_shape(particle; frequency=0.0, temperature=293.15,
                                  epsilon_medium=1.0+0im, passive=true)
+    to_transition_matrices_shape(ensemble::ParticleEnsemble; ...)
 
 Return a concrete `TransitionMatrices.jl` shape object when
 `TransitionMatrices` is loaded. The method is implemented in the optional
 `ParticleModelsTransitionMatricesExt` package extension so the core package has
 no hard solver dependency.
 """
-function to_transition_matrices_shape(particle::Particle; kwargs...)
+function to_transition_matrices_shape(x::Union{Particle,ParticleEnsemble}; kwargs...)
     ext = Base.get_extension(ParticleModels, :ParticleModelsTransitionMatricesExt)
-    return _to_transition_matrices_shape_ext(ext, particle; kwargs...)
+    return _to_transition_matrices_shape_ext(ext, x; kwargs...)
 end
 
 """

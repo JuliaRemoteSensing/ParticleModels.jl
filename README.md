@@ -65,11 +65,15 @@ index normalization (``\operatorname{Im}(m) \ge 0``).
   - Precipitation hydrometeors: `BeardChuangRaindrop` (equilibrium flat-bottom raindrop), `ConicalGraupel`
   - Stochastic & fractal shapes: `GaussianRandomSphere`, `RandomHarmonicParticle`, `RoughSpheroid`, `RoughHexagonalPrism`, `KochIrregularParticle`, `FractalAggregate` (Filippov et al. 2000 non-overlapping soot/BC fractal aggregates)
   - Snow crystals & polyhedra: `SnowAggregate`, `MeltingSnowflake`, `SquarePyramid`, `PyramidStackParticle`, `BulletRosette`, `SectorSnowflake`, `DendriteSnowflake`, `VoronoiIrregularAggregate`
-  - Rigid transforms (`rescale`, `rotate`, `translate`), surface sampling, triangulation (`to_mesh`), and 3D `VoxelGrid` voxelization
-- **Particle Size Distributions (`src/distributions/`)**:
+  - Rigid transforms (`rescale`, `rotate`, `translate`), `ParticleEnsemble` heterogeneous clusters & discrete random media (`minimum_gap`, `is_non_overlapping`, `volume_fraction`), surface sampling, triangulation (`to_mesh`), and 3D `VoxelGrid` voxelization
+- **Size & Orientation Distributions (`src/distributions/`)**:
   - `ExponentialPSD` (+ `marshall_palmer_psd`), `GammaPSD`, `LogNormalPSD` with analytic `pdf`, `cdf`, `moment`, `mean_diameter`, `effective_radius`, `total_number`, and `size_quadrature`
+  - `RandomOrientation`, `FixedOrientation`, `GaussianCantingOrientation` (`orientation_pdf`, `orientation_quadrature`, callable directly as `dist(α, β, γ)`)
+- **Hydrometeor Microphysics (`src/microphysics/`)**:
+  - `raindrop_axis_ratio` (Brandes 2002, Thurai 2007, Pruppacher & Beard 1970) & `raindrop_particle`
+  - `MassDiameterRelation` (`brown_francis_1995`, `hogan_2012`, `heymsfield_2010`), `particle_mass`, `effective_snow_density`, & `snow_particle`
 - **Physical Dielectrics (`src/dielectrics/`)**:
-  - Analytical dispersion & tables: `ConstantPermittivity`, `AirPermittivity`, `SingleDebyeModel`, `DoubleDebyeModel`, `ColeColeModel`, `HavriliakNegamiModel`, `DrudeModel`, `LorentzModel`, `DrudeLorentzModel`, `TabulatedPermittivity`
+  - Analytical dispersion & tables: `ConstantPermittivity`, `AirPermittivity`, `SingleDebyeModel`, `DoubleDebyeModel`, `ColeColeModel`, `HavriliakNegamiModel`, `DrudeModel`, `LorentzModel`, `DrudeLorentzModel`, `TabulatedPermittivity`, `parse_refractive_index_table`, `load_refractive_index_table`
   - Water & ocean: `WaterPermittivity` (Liebe, Hufford & Manabe 1991 / ITU-R P.840-7), `MeissnerWentzWaterPermittivity` (Meissner & Wentz 2004/2012 pure & saline seawater), `TurnerKneifelCadedduWaterPermittivity` (TKC 2016 supercooled cloud water)
   - Ice & snow: `IcePermittivity` (Mätzler 2006 / ITU-R P.527-6), `HuffordIcePermittivity` (Hufford 1991 / 1 THz), `SnowPermittivity` (dry & wet snow)
   - Land: `DobsonSoilPermittivity` (Dobson 1985 / Peplinski 1995), `UlabyElRayesVegetationPermittivity` (Ulaby & El-Rayes 1987)
