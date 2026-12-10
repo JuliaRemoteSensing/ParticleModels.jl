@@ -13,6 +13,9 @@
     @test mean_diameter(gm) ≈ 3.0 / 2000.0
     @test effective_radius(gm) ≈ 0.5 * 5.0 / 2000.0
     @test isapprox(cdf(gm, 3.0 / 2000.0), 0.5768099; atol=1e-4)
+    @test cdf(gm, Inf) == 1.0
+    @test isfinite(moment(GammaPSD(1.0, 1000.0, 1000.0), 0.0))
+    @test isinf(pdf(GammaPSD(1.0, -0.5, 10.0), 0.0))
 
     ln = LogNormalPSD(1000.0, 0.2e-6, 1.6)
     @test total_number(ln) ≈ 1000.0
@@ -23,4 +26,5 @@
 
     @test_throws ArgumentError GammaPSD(1.0, -1.0, 1.0)
     @test_throws ArgumentError LogNormalPSD(1.0, 1.0, 1.0)
+    @test_throws ArgumentError moment(ln, Inf)
 end

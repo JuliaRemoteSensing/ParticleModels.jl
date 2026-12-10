@@ -185,7 +185,7 @@ function radius_at(g::ConicalGraupel, theta::Real, phi::Real=0.0)
     if ct <= 0.0
         return g.radius
     end
-    st = sin(th)
+    st = abs(sin(th))
     # Ray r*(st, ct) meets cone rho/R + z/Hc = 1 -> r = 1 / (st/R + ct/Hc)
     return 1.0 / (st / g.radius + ct / g.cone_height)
 end

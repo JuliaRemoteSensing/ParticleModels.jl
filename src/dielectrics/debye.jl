@@ -30,6 +30,7 @@ struct SingleDebyeModel <: AbstractDielectricModel
         fr = Float64(f_relax)
         (isfinite(es) && es > 0) || throw(ArgumentError("eps_s must be finite and positive"))
         (isfinite(ei) && ei > 0) || throw(ArgumentError("eps_inf must be finite and positive"))
+        es >= ei || throw(ArgumentError("eps_s ($es) must be >= eps_inf ($ei)"))
         (isfinite(fr) && fr > 0) || throw(ArgumentError("f_relax must be finite and positive"))
         return new(es, ei, fr, _check_time_convention(convention))
     end
@@ -65,6 +66,8 @@ struct DoubleDebyeModel <: AbstractDielectricModel
         fa, fb = Float64(f_1), Float64(f_2)
         all(v -> isfinite(v) && v > 0, (es, e1, ei, fa, fb)) ||
             throw(ArgumentError("DoubleDebyeModel parameters must be finite and positive"))
+        (es >= e1 && e1 >= ei) ||
+            throw(ArgumentError("DoubleDebyeModel requires eps_s >= eps_1 >= eps_inf"))
         return new(es, e1, ei, fa, fb, _check_time_convention(convention))
     end
 end

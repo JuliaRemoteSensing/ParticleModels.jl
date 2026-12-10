@@ -46,14 +46,25 @@ jobs:
             @test TransitionMatrices.extinction_cross_section(T_sph, λ) >
                   TransitionMatrices.scattering_cross_section(T_sph, λ) > 0
 
-            # 2. Ellipsoid -> SuperEllipsoid
+            # 2. Ellipsoid -> SuperEllipsoid(a, b, c, 1.0, 1.0, m) with exact volume match
             p_ell = ParticleModels.Particle(
                 ParticleModels.Ellipsoid(0.6, 0.5, 0.4),
-                ParticleModels.HomogeneousMedium(2.25 - 0.04im),
+                ParticleModels.HomogeneousMedium(2.25 + 0.04im),
             )
             s_ell = ParticleModels.to_transition_matrices_shape(p_ell)
             @test s_ell isa TransitionMatrices.SuperEllipsoid
+            @test isapprox(TransitionMatrices.volume(s_ell), ParticleModels.volume(p_ell.shape); rtol=1e-12)
             @test imag(s_ell.m) > 0
+
+            # 2b. ChebyshevParticle, SuperSpheroid, HexagonalBullet, FractalAggregate -> exact 1:1 TM bridges
+            p_ch = ParticleModels.Particle(ParticleModels.ChebyshevParticle(0.6, 0.1, 4), ParticleModels.HomogeneousMedium(2.25 + 0.02im))
+            @test ParticleModels.to_transition_matrices_shape(p_ch) isa TransitionMatrices.Chebyshev
+            p_ss = ParticleModels.Particle(ParticleModels.SuperSpheroid(0.5, 0.6, 1.5), ParticleModels.HomogeneousMedium(2.25 + 0.02im))
+            @test ParticleModels.to_transition_matrices_shape(p_ss) isa TransitionMatrices.SuperSpheroid
+            p_bul = ParticleModels.Particle(ParticleModels.HexagonalBullet(0.35, 0.6, 0.35), ParticleModels.HomogeneousMedium(ParticleModels.ice_permittivity()))
+            @test ParticleModels.to_transition_matrices_shape(p_bul; frequency=10e9, temperature=263.15) isa TransitionMatrices.Bullet
+            p_fa = ParticleModels.Particle(ParticleModels.FractalAggregate(6, 0.2; seed=3), ParticleModels.HomogeneousMedium(2.5 + 1.0im))
+            @test ParticleModels.to_transition_matrices_shape(p_fa) isa TransitionMatrices.ClusterShape
 
             # 3. CoreShellMedium -> CoreShellShape
             p_cs = ParticleModels.Particle(

@@ -32,6 +32,14 @@
         dd_lines = readlines(dd_path)
         @test length(dd_lines) == length(d_cs.indices) + 7
         @test occursin("= NAT", dd_lines[2])
+        x0_vals = parse.(Float64, split(dd_lines[6])[1:3])
+        @test all(x0_vals .<= 0.0) # DDSCAT X0 = -mean(indices) centers target at origin
         @test length(split(dd_lines[8])) == 7 # J IX IY IZ ICOMPX ICOMPY ICOMPZ
     end
+
+    # Overflow-safe material deduplication on Drude metallic permittivity (|ε| ~ 1e12) & tiny tol
+    p_gold = Particle(Sphere(1.0), HomogeneousMedium(DrudeModel(1.0, 2.18e15, 5.0e12)))
+    d_gold = to_dda_dipoles(p_gold; dx=0.5, frequency=1.0e6, material_tol=1e-18)
+    @test length(d_gold.refractive_indices) == 1
+    @test_throws ArgumentError to_dda_dipoles(p_sph; dx=0.4, epsilon_medium=0.0)
 end

@@ -23,6 +23,31 @@ function _relative_refractive_index(particle::ParticleModels.Particle;
 end
 
 function _shape_rmax(shape::ParticleModels.AbstractParticleShape)
+    if shape isa ParticleModels.Sphere
+        return shape.radius
+    elseif shape isa ParticleModels.Spheroid
+        return max(shape.a, shape.c)
+    elseif shape isa ParticleModels.Ellipsoid
+        return max(shape.a, shape.b, shape.c)
+    elseif shape isa ParticleModels.Cylinder
+        return hypot(shape.radius, 0.5 * shape.height)
+    elseif shape isa ParticleModels.HexagonalPrism
+        return hypot(shape.basal_radius, 0.5 * shape.height)
+    elseif shape isa ParticleModels.ChebyshevParticle
+        return shape.r0 * (1.0 + abs(shape.epsilon))
+    elseif shape isa ParticleModels.ConicalGraupel
+        return max(shape.radius, shape.cone_height)
+    elseif shape isa ParticleModels.FractalAggregate
+        return maximum(hypot(p...) for p in shape.positions) + shape.monomer_radius
+    end
+    # Use surface mesh vertices when available to avoid √3 bounding-box inflation
+    try
+        mesh = ParticleModels.to_mesh(shape; resolution=:low)
+        if !isempty(mesh.vertices)
+            return maximum(hypot(v...) for v in mesh.vertices)
+        end
+    catch
+    end
     lo, hi = ParticleModels.bounding_box(shape)
     rm = 0.0
     for x in (lo[1], hi[1]), y in (lo[2], hi[2]), z in (lo[3], hi[3])
@@ -83,7 +108,7 @@ _homogeneous_shape(shape::ParticleModels.Spheroid, m::ComplexF64) =
     TransitionMatrices.Spheroid(shape.a, shape.c, m)
 
 _homogeneous_shape(shape::ParticleModels.Ellipsoid, m::ComplexF64) =
-    TransitionMatrices.SuperEllipsoid(shape.a, shape.b, shape.c, 2.0, 2.0, m)
+    TransitionMatrices.SuperEllipsoid(shape.a, shape.b, shape.c, 1.0, 1.0, m)
 
 _homogeneous_shape(shape::ParticleModels.Cylinder, m::ComplexF64) =
     TransitionMatrices.Cylinder(shape.radius, shape.height, m)

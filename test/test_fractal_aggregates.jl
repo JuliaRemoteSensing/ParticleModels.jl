@@ -21,4 +21,5 @@
 
     @test_throws ArgumentError FractalAggregate(0, 0.1)
     @test_throws ArgumentError FractalAggregate(5, 0.1; fractal_dimension=3.5)
+    @test length(monomer_positions(FractalAggregate(4, 0.1; seed=typemin(Int64)))) == 4
 end

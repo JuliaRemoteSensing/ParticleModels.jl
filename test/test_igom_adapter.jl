@@ -16,8 +16,19 @@
                 for i in eachindex(om.faces)) / 3.0
     @test isapprox(v_div, om.volume; rtol=1e-10)
 
-    # Also test smooth sphere mesh convergence
-    p_sph = Particle(Sphere(1.0), HomogeneousMedium(2.25 - 0.02im))
+    # Also test smooth sphere mesh convergence & zero degenerate pole faces
+    p_sph = Particle(Sphere(1.0), HomogeneousMedium(2.25 + 0.02im))
     om_sph = to_igom_mesh(p_sph; resolution=:medium)
     @test isapprox(om_sph.volume, (4 / 3) * π; rtol=0.02)
+    @test all(>(0.0), om_sph.face_areas)
+    # Every sphere face normal points strictly outward (c_f · n_f > 0)
+    @test all(i -> om_sph.face_centroids[i][1] * om_sph.face_normals[i][1] +
+                   om_sph.face_centroids[i][2] * om_sph.face_normals[i][2] +
+                   om_sph.face_centroids[i][3] * om_sph.face_normals[i][3] > 0.0,
+              eachindex(om_sph.faces))
+
+    # Shifted particle where origin (0,0,0) is outside still samples interior medium!
+    p_shift = Particle(translate(Sphere(0.5), (5.0, 0.0, 0.0)), HomogeneousMedium(2.25 + 0.02im))
+    om_shift = to_igom_mesh(p_shift; resolution=:low)
+    @test isapprox(om_shift.refractive_index, epsilon_to_refractive_index(2.25 + 0.02im); rtol=1e-12)
 end

@@ -52,10 +52,11 @@ including the published RSS Table 7 `d3 = -0.35594e-6` sign correction and
 
 Parameters:
 - `salinity`: water salinity in PSU / ppt (`0 <= salinity <= 40`, default `0.0` for pure water)
-- `convention`: `:exp_plus_iwt` (default) or `:exp_minus_iwt`
+- `convention`: `:exp_minus_iwt` (default) or `:exp_plus_iwt`
 
 Valid for `0 < f <= 500 GHz` (`0 <= f <= 500 GHz` when `salinity == 0`),
-`-25 °C <= T_c <= 40 °C` for pure water, and `-2 °C <= T_c <= 34 °C` for seawater.
+`-30 °C <= T_c <= 45 °C` (`243.15 K <= T <= 318.15 K`; calibrated over `-25 °C` to
+`40 °C` for pure water and `-2 °C` to `34 °C` for seawater).
 """
 struct MeissnerWentzWaterPermittivity <: AbstractDielectricModel
     salinity::Float64

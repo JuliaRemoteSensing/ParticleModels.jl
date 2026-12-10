@@ -22,7 +22,9 @@ end
 
 # Regularized lower incomplete gamma P(a, x) for a > 0, x >= 0 (series / Lentz CF)
 function _gammainc_p(a::Float64, x::Float64)
+    isnan(x) && throw(ArgumentError("x must not be NaN"))
     x <= 0.0 && return 0.0
+    isinf(x) && return 1.0
     if x < a + 1.0
         ap = a
         term = 1.0 / a
@@ -149,8 +151,9 @@ cdf(d::ExponentialPSD, D::Real) = D <= 0 ? 0.0 : 1.0 - exp(-d.Lambda * Float64(D
 
 function moment(d::ExponentialPSD, k::Real)
     kf = Float64(k)
-    kf > -1.0 || throw(ArgumentError("ExponentialPSD moment requires k > -1"))
-    return d.N0 * exp(_lanczos_lgamma(kf + 1.0)) / (d.Lambda^(kf + 1.0))
+    (isfinite(kf) && kf > -1.0) || throw(ArgumentError("ExponentialPSD moment requires finite k > -1"))
+    a = kf + 1.0
+    return d.N0 * exp(_lanczos_lgamma(a) - a * log(d.Lambda))
 end
 
 """
@@ -175,7 +178,10 @@ end
 
 function pdf(d::GammaPSD, D::Real)
     Df = Float64(D)
-    Df <= 0.0 && return (Df == 0.0 && d.mu == 0.0) ? d.N0 : 0.0
+    Df < 0.0 && return 0.0
+    if Df == 0.0
+        return d.mu < 0.0 ? Inf : (d.mu == 0.0 ? d.N0 : 0.0)
+    end
     return d.N0 * (Df^d.mu) * exp(-d.Lambda * Df)
 end
 
@@ -183,8 +189,10 @@ cdf(d::GammaPSD, D::Real) = D <= 0 ? 0.0 : _gammainc_p(d.mu + 1.0, d.Lambda * Fl
 
 function moment(d::GammaPSD, k::Real)
     kf = Float64(k)
-    d.mu + kf > -1.0 || throw(ArgumentError("GammaPSD moment requires mu + k > -1"))
-    return d.N0 * exp(_lanczos_lgamma(d.mu + kf + 1.0)) / (d.Lambda^(d.mu + kf + 1.0))
+    (isfinite(kf) && d.mu + kf > -1.0) ||
+        throw(ArgumentError("GammaPSD moment requires finite mu + k > -1"))
+    a = d.mu + kf + 1.0
+    return d.N0 * exp(_lanczos_lgamma(a) - a * log(d.Lambda))
 end
 
 """
@@ -226,5 +234,6 @@ end
 
 function moment(d::LogNormalPSD, k::Real)
     kf = Float64(k)
+    isfinite(kf) || throw(ArgumentError("LogNormalPSD moment order k must be finite"))
     return d.N_total * (d.D_g^kf) * exp(0.5 * kf * kf * d.ln_sigma^2)
 end

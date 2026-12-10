@@ -58,7 +58,7 @@ function epsilon(model::HuffordIcePermittivity, frequency::Real, temperature::Re
     theta = 300.0 / T - 1.0
     eps_re = 3.1884 + 9.1e-4 * (T - 273.15)
     alpha = (0.00504 + 0.0062 * theta) * exp(-22.1 * theta)
-    beta = (0.502 - 0.131 * theta / (1.0 + theta)) * 1.0e-4 +
+    beta = ((0.502 - 0.131 * theta) / (1.0 + theta)) * 1.0e-4 +
            0.542e-6 * ((1.0 + theta) / (theta + 0.0073))^2
     eps_loss = alpha / f_ghz + beta * f_ghz
     return _pack_permittivity(eps_re, eps_loss, model.convention)

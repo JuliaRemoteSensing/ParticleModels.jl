@@ -17,6 +17,7 @@ struct ColeColeModel <: AbstractDielectricModel
         es, ei, fr, a = Float64(eps_s), Float64(eps_inf), Float64(f_relax), Float64(alpha)
         (isfinite(es) && es > 0) || throw(ArgumentError("eps_s must be finite and positive"))
         (isfinite(ei) && ei > 0) || throw(ArgumentError("eps_inf must be finite and positive"))
+        es >= ei || throw(ArgumentError("eps_s ($es) must be >= eps_inf ($ei)"))
         (isfinite(fr) && fr > 0) || throw(ArgumentError("f_relax must be finite and positive"))
         (isfinite(a) && 0.0 <= a < 1.0) || throw(ArgumentError("alpha must lie in [0, 1)"))
         return new(es, ei, fr, a, _check_time_convention(convention))
@@ -53,6 +54,7 @@ struct HavriliakNegamiModel <: AbstractDielectricModel
         a, b = Float64(alpha), Float64(beta)
         (isfinite(es) && es > 0) || throw(ArgumentError("eps_s must be finite and positive"))
         (isfinite(ei) && ei > 0) || throw(ArgumentError("eps_inf must be finite and positive"))
+        es >= ei || throw(ArgumentError("eps_s ($es) must be >= eps_inf ($ei)"))
         (isfinite(fr) && fr > 0) || throw(ArgumentError("f_relax must be finite and positive"))
         (isfinite(a) && 0.0 <= a < 1.0) || throw(ArgumentError("alpha must lie in [0, 1)"))
         (isfinite(b) && 0.0 < b <= 1.0) || throw(ArgumentError("beta must lie in (0, 1]"))
@@ -74,7 +76,8 @@ end
 
 Free-electron Drude dispersion model for metals, plasmonic nanoparticles, and
 conductive carbon:
-``\\varepsilon(f) = \\varepsilon_\\infty - \\frac{f_p^2}{f(f \\mp i\\gamma)}``,
+``\\varepsilon(f) = \\varepsilon_\\infty - \\frac{f_p^2}{f(f \\pm i\\gamma)}``
+(`+iγ` for `:exp_minus_iwt` default, `-iγ` for `:exp_plus_iwt`),
 where `f_p` is the plasma frequency and `gamma` is the damping rate (both in Hz).
 """
 struct DrudeModel <: AbstractDielectricModel
@@ -136,7 +139,9 @@ function epsilon(model::LorentzModel, frequency::Real, temperature::Real)
     f2 = f * f
     for (S, f0, g) in model.oscillators
         f02 = f0 * f0
-        acc += (S * f02) / ComplexF64(f02 - f2, f * g)
+        denom = ComplexF64(f02 - f2, f * g)
+        iszero(denom) && throw(DomainError(f, "undamped Lorentz oscillator resonance at f == $f0 Hz"))
+        acc += (S * f02) / denom
     end
     return model.convention === :exp_plus_iwt ? acc : conj(acc)
 end
@@ -199,9 +204,21 @@ struct TabulatedPermittivity <: AbstractDielectricModel
             xf = Float64(x)
             (isfinite(xf) && (is_wavelength ? xf > 0.0 : xf >= 0.0)) ||
                 throw(ArgumentError("invalid frequency/wavelength sample $x"))
-            push!(freqs, is_wavelength ? (c0 / xf) : xf)
+            fc = is_wavelength ? (c0 / xf) : xf
+            isfinite(fc) || throw(ArgumentError("wavelength $x overflows frequency conversion"))
+            push!(freqs, fc)
         end
-        eps_raw = ComplexF64[from_refractive_index ? ComplexF64(v)^2 : ComplexF64(v) for v in vals]
+        eps_raw = ComplexF64[]
+        sizehint!(eps_raw, length(vals))
+        for v in vals
+            vc = ComplexF64(v)
+            (isfinite(real(vc)) && isfinite(imag(vc))) ||
+                throw(ArgumentError("tabulated value $v must be finite"))
+            ec = from_refractive_index ? (vc * vc) : vc
+            (isfinite(real(ec)) && isfinite(imag(ec))) ||
+                throw(ArgumentError("converted permittivity for $v is not finite"))
+            push!(eps_raw, ec)
+        end
         perm = sortperm(freqs)
         fs = freqs[perm]
         es = eps_raw[perm]

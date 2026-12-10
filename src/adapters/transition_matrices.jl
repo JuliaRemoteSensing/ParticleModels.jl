@@ -182,16 +182,13 @@ function transition_matrix_input(particle::Particle; frequency::Real=0.0,
         temperature::Real=293.15, epsilon_medium::Number=1.0 + 0im)
     lightweight = to_transition_matrices(particle; frequency=frequency,
         temperature=temperature)
-    try
-        tm_shape = to_transition_matrices_shape(particle; frequency=frequency,
-            temperature=temperature, epsilon_medium=epsilon_medium)
-        return merge(lightweight, (
-            transition_matrices_shape=tm_shape,
-            solver_package=:TransitionMatrices,
-            epsilon_medium=ComplexF64(epsilon_medium),
-        ))
-    catch err
-        err isa ArgumentError || rethrow()
-        return lightweight
-    end
+    ext = Base.get_extension(ParticleModels, :ParticleModelsTransitionMatricesExt)
+    ext === nothing && return lightweight
+    tm_shape = _to_transition_matrices_shape_ext(ext, particle; frequency=frequency,
+        temperature=temperature, epsilon_medium=epsilon_medium)
+    return merge(lightweight, (
+        transition_matrices_shape=tm_shape,
+        solver_package=:TransitionMatrices,
+        epsilon_medium=ComplexF64(epsilon_medium),
+    ))
 end

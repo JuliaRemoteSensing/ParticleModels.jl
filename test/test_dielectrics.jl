@@ -118,18 +118,22 @@
     @test 68.0 < real(eps_sea_l) < 76.0
     @test imag(eps_sea_l) > 50.0 # ionic conductivity dominates at L-band
 
-    # Hufford (1991) ice vs Mätzler (2006) ice agreement
+    # Hufford (1991) ice vs Mätzler (2006) ice agreement at 10 GHz & 90 GHz (200 K cold-ice check!)
     huff = HuffordIcePermittivity()
     eps_h_10 = epsilon(huff, 10e9, 263.15)
     @test isapprox(real(eps_h_10), real(eps_i_10); rtol=1e-3)
-    @test isapprox(imag(eps_h_10), imag(eps_i_10); rtol=0.2)
+    @test isapprox(imag(eps_h_10), imag(eps_i_10); rtol=0.15)
+    @test isapprox(imag(epsilon(huff, 90e9, 200.0)), imag(epsilon(ice, 90e9, 200.0)); rtol=0.06)
     @test imag(epsilon(huff, 500e9, 263.15)) > 0.0
 
-    # Dobson (1985) / Peplinski (1995) moist soil
+    # Dobson (1985) / Peplinski (1995) moist soil (continuity at mv=0 & Re(ε) >= 1)
     soil_dry = DobsonSoilPermittivity(0.0; sand_fraction=0.5, clay_fraction=0.2)
     soil_wet = DobsonSoilPermittivity(0.3; sand_fraction=0.5, clay_fraction=0.2)
     @test 2.5 < real(epsilon(soil_dry, 5e9, 293.15)) < 3.5
     @test imag(epsilon(soil_dry, 5e9, 293.15)) == 0.0
+    @test isapprox(real(epsilon(soil_dry, 1.0e9, 293.15)),
+        real(epsilon(DobsonSoilPermittivity(1e-12; sand_fraction=0.5, clay_fraction=0.2), 1.0e9, 293.15)); rtol=1e-6)
+    @test real(epsilon(DobsonSoilPermittivity(0.001; bulk_density=0.05), 1.0e9, 293.15)) >= 1.0
     eps_sw_5 = epsilon(soil_wet, 5e9, 293.15)
     eps_sw_12 = epsilon(soil_wet, 1.2e9, 293.15)
     @test 12.0 < real(eps_sw_5) < 25.0 && imag(eps_sw_5) > 0.0
@@ -143,9 +147,16 @@
     @test real(eps_vm) > real(eps_vd) > 1.5
     @test imag(eps_vm) > imag(eps_vd) > 0.0
 
-    # Extra validation errors
+    # Extra validation errors (including review catches!)
+    @test_throws ArgumentError SingleDebyeModel(2.0, 5.0, 1e9)
+    @test_throws ArgumentError DoubleDebyeModel(10.0, 20.0, 2.0, 1e9, 1e10)
     @test_throws ArgumentError ColeColeModel(10.0, 2.0, 1e9, 1.0)
     @test_throws ArgumentError HavriliakNegamiModel(10.0, 2.0, 1e9, 0.2, 0.0)
+    @test_throws DomainError epsilon(LorentzModel(1.0, [(1.0, 1e12, 0.0)]), 1e12, 293.15)
+    @test_throws ArgumentError TabulatedPermittivity([1e9, 2e9], [NaN + 0im, 2.0 + 0im])
+    @test_throws ArgumentError SnowPermittivity(300.0; mixing=WienerBoundsMixing())
+    @test_throws ArgumentError SnowPermittivity(300.0;
+        ice=IcePermittivity(; convention=:exp_plus_iwt), water=WaterPermittivity())
     @test_throws ArgumentError epsilon(dr, 0.0, 293.15)
     @test_throws ArgumentError MeissnerWentzWaterPermittivity(; salinity=45.0)
     @test_throws ArgumentError epsilon(mw_sea, 0.0, 293.15)

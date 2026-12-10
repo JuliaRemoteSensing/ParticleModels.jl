@@ -84,8 +84,12 @@ function to_mesh(c::ChebyshevParticle; resolution=:medium)
     return _star_shaped_mesh((th, ph) -> radius_at(c, th, ph), ntheta, nphi)
 end
 
-# Pure-Julia Lanczos log-gamma (accuracy ~1e-15, zero external dependencies)
+# Pure-Julia Lanczos log-gamma (accuracy ~1e-15 across all x > 0, zero external deps)
 function _lanczos_lgamma(x::Float64)
+    x > 0.0 || throw(DomainError(x, "_lanczos_lgamma requires x > 0"))
+    if x < 0.5
+        return _lanczos_lgamma(x + 1.0) - log(x)
+    end
     p = (
         0.99999999999980993,
         676.5203681218851,
@@ -139,9 +143,14 @@ end
 function radius_at(s::SuperSpheroid, theta::Real, phi::Real)
     st, ct = sin(Float64(theta)), cos(Float64(theta))
     sp, cp = sin(Float64(phi)), cos(Float64(phi))
+    u1 = abs(st * cp) / s.a
+    u2 = abs(st * sp) / s.a
+    u3 = abs(ct) / s.c
+    umax = max(u1, u2, u3)
+    umax == 0.0 && return 0.0
     p = 2.0 / s.n
-    val = (abs(st * cp) / s.a)^p + (abs(st * sp) / s.a)^p + (abs(ct) / s.c)^p
-    return val^(-1.0 / p)
+    norm_p = umax * ((u1 / umax)^p + (u2 / umax)^p + (u3 / umax)^p)^(1.0 / p)
+    return 1.0 / norm_p
 end
 
 function volume(s::SuperSpheroid)
@@ -182,14 +191,6 @@ struct HexagonalBullet <: AbstractParticleShape
         (isfinite(tl) && tl >= 0.0) || throw(ArgumentError("tip_length must be non-negative"))
         return new(a, lc, tl)
     end
-end
-
-function _in_hex_section(x::Float64, y::Float64, r::Float64)
-    # Regular hexagon with circumradius r and vertices at phi = k*pi/3 (flat top/bottom at ±sqrt(3)/2 * r)
-    ax = abs(x)
-    ay = abs(y)
-    apothem = 0.5 * sqrt(3.0) * r
-    return ay <= apothem && (0.5 * sqrt(3.0) * ax + 0.5 * ay <= apothem)
 end
 
 function contains(b::HexagonalBullet, x::Real, y::Real, z::Real)
@@ -284,7 +285,7 @@ function contains(c::HollowHexagonalColumn, x::Real, y::Real, z::Real)
     dist_end = half_h - abs(zf)
     if dist_end < c.cavity_depth
         r_cav = c.basal_radius * (1.0 - dist_end / c.cavity_depth)
-        return !_in_hex_section(xf, yf, r_cav)
+        return !_in_hex_strict(xf, yf, r_cav)
     end
     return true
 end

@@ -21,8 +21,19 @@ struct DDADipoleModel
     origin::Point3
 end
 
-function _quantize_eps_key(eps::ComplexF64, tol::Float64)
-    return (round(Int64, real(eps) / tol), round(Int64, imag(eps) / tol))
+# Overflow-safe material deduplication (works for metallic |ε| > 1e20 and tiny tolerances)
+function _find_or_add_material!(mats::Vector{ComplexF64}, val::ComplexF64, tol::Float64)
+    (isfinite(real(val)) && isfinite(imag(val))) ||
+        throw(ArgumentError("material permittivity/refractive index must be finite (got $val)"))
+    @inbounds for i in eachindex(mats)
+        ref = mats[i]
+        scale = max(1.0, abs(val), abs(ref))
+        if abs(val - ref) <= tol * scale
+            return i
+        end
+    end
+    push!(mats, val)
+    return length(mats)
 end
 
 """
@@ -31,34 +42,33 @@ end
                    passive=true) -> DDADipoleModel
 
 Voxelize `particle` at dipole spacing `dx` and group occupied dipoles into
-distinct material domains (within `material_tol`). Refractive indices are
-normalized to the passive ``e^{-i\\omega t}`` convention (``\\operatorname{Im}(m) \\ge 0``)
-by default.
+distinct material domains (within relative tolerance `material_tol`). Refractive
+indices are normalized to the passive ``e^{-i\\omega t}`` convention
+(``\\operatorname{Im}(m) \\ge 0``) by default.
 """
 function to_dda_dipoles(particle::Particle; dx::Real, frequency::Real=0.0,
         temperature::Real=293.15, epsilon_medium::Number=1.0 + 0im,
         padding::Real=0.0, material_tol::Real=1e-9, passive::Bool=true)
     tol = _require_positive("material_tol", material_tol)
     eps_bg = ComplexF64(epsilon_medium)
+    (isfinite(real(eps_bg)) && isfinite(imag(eps_bg)) && !iszero(eps_bg)) ||
+        throw(ArgumentError("epsilon_medium must be finite and non-zero (got $epsilon_medium)"))
     grid = voxelize(particle; dx=dx, frequency=frequency,
         temperature=temperature, padding=padding)
 
     indices = NTuple{3,Int}[]
     mat_ids = Int[]
-    key_to_id = Dict{Tuple{Int64,Int64},Int}()
+    eps_domains = ComplexF64[]
     ref_indices = ComplexF64[]
 
     @inbounds for ix in eachindex(grid.x), iy in eachindex(grid.y), iz in eachindex(grid.z)
         grid.mask[ix, iy, iz] || continue
         eps_rel = grid.epsilon[ix, iy, iz] / eps_bg
-        key = _quantize_eps_key(eps_rel, tol)
-        mid = get(key_to_id, key, 0)
-        if mid == 0
+        n_before = length(eps_domains)
+        mid = _find_or_add_material!(eps_domains, eps_rel, tol)
+        if length(eps_domains) > n_before
             m = epsilon_to_refractive_index(eps_rel)
-            m_out = passive ? complex(real(m), abs(imag(m))) : m
-            push!(ref_indices, m_out)
-            mid = length(ref_indices)
-            key_to_id[key] = mid
+            push!(ref_indices, passive ? complex(real(m), abs(imag(m))) : m)
         end
         push!(indices, (ix - 1, iy - 1, iz - 1))
         push!(mat_ids, mid)
@@ -99,19 +109,21 @@ function export_adda(path::AbstractString, particle::Particle; kwargs...)
 end
 
 """
-    export_ddscat(path, model::DDADipoleModel; description="ParticleModels.jl shape") -> DDADipoleModel
+    export_ddscat(path, model::DDADipoleModel; description="ParticleModels.jl target") -> DDADipoleModel
     export_ddscat(path, particle::Particle; dx, frequency=0.0, temperature=293.15, ...) -> DDADipoleModel
 
 Write a standard DDSCAT `shape.dat` (`FROM_FILE`) target file with 7-line header
-and isotropic material indices `J IX IY IZ ICOMPX ICOMPY ICOMPZ`.
+and isotropic material indices `J IX IY IZ ICOMPX ICOMPY ICOMPZ`. Sets the
+DDSCAT target-frame offset `X0 = -mean(indices)` so dipole coordinates
+`x_TF(j) = (IX(j) + X0) * d` are centered at the origin.
 """
 function export_ddscat(path::AbstractString, model::DDADipoleModel;
         description::AbstractString="ParticleModels.jl target")
     nat = length(model.indices)
-    # Center offset X0 in lattice units (center of dipole bounding box)
-    x0 = (sum(p[1] for p in model.indices) / nat,
-          sum(p[2] for p in model.indices) / nat,
-          sum(p[3] for p in model.indices) / nat)
+    # DDSCAT convention: x_TF(j) = (IX(j) + X0) * d => X0 = -centroid centers target at origin
+    x0 = (-sum(p[1] for p in model.indices) / nat,
+          -sum(p[2] for p in model.indices) / nat,
+          -sum(p[3] for p in model.indices) / nat)
     open(path, "w") do io
         println(io, description)
         println(io, " ", nat, " = NAT")

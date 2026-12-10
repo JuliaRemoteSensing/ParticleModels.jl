@@ -75,8 +75,8 @@ function FractalAggregate(monomer_count::Integer, monomer_radius::Real;
         throw(ArgumentError("gap must be finite and non-negative (got $gap)"))
 
     d_touch = 2.0 * a * (1.0 + gp)
-    d_min2 = (d_touch * (1.0 - 1e-9))^2
-    state = UInt64(abs(Int64(seed))) * 0x9e3779b97f4a7c15 + 0x243f6a8885a308d3
+    d_min2 = (d_touch * (1.0 - 1e-13))^2
+    state = reinterpret(UInt64, Int64(seed)) * 0x9e3779b97f4a7c15 + 0x243f6a8885a308d3
 
     pos = Vector{Point3}(undef, N)
     pos[1] = (0.0, 0.0, 0.0)
@@ -111,7 +111,7 @@ function FractalAggregate(monomer_count::Integer, monomer_radius::Real;
             j = min(k - 1, floor(Int, u_idx * (k - 1)) + 1)
             pj = pos[j]
             rj = _norm3(pj)
-            if rj > 1e-12 && abs(rj - d_touch) <= gamma <= rj + d_touch
+            if rj > 1e-12 && gamma > 1e-12 && abs(rj - d_touch) <= gamma <= rj + d_touch
                 u = _mul3(1.0 / rj, pj)
                 cos_alpha = clamp((rj * rj + gamma * gamma - d_touch * d_touch) / (2.0 * rj * gamma), -1.0, 1.0)
                 sin_alpha = sqrt(max(0.0, 1.0 - cos_alpha * cos_alpha))
@@ -171,9 +171,11 @@ function FractalAggregate(monomer_count::Integer, monomer_radius::Real;
                 end
             end
             if !placed
-                # Deterministic ray beyond current bounding radius (always succeeds)
-                rmax_cur = maximum(_norm3(pos[m]) for m in 1:(k - 1))
-                best_cand = (rmax_cur + d_touch, 0.0, 0.0)
+                # Deterministic touching placement outward from the farthest monomer
+                i_out = argmax([_norm3(pos[m]) for m in 1:(k - 1)])
+                p_out = pos[i_out]
+                u_out = _norm3(p_out) > 1e-12 ? _normalize3(p_out) : (1.0, 0.0, 0.0)
+                best_cand = _add3(p_out, _mul3(d_touch, u_out))
             end
             pos[k] = best_cand
         end

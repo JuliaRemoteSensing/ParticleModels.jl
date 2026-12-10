@@ -39,7 +39,7 @@ the raw branch).
 - Homogeneous analytic shapes:
   - `Sphere` -> `TransitionMatrices.Spheroid(r, r, m)`
   - `Spheroid` -> `TransitionMatrices.Spheroid(a, c, m)`
-  - `Ellipsoid` -> `TransitionMatrices.SuperEllipsoid(a, b, c, 2.0, 2.0, m)`
+  - `Ellipsoid` -> `TransitionMatrices.SuperEllipsoid(a, b, c, 1.0, 1.0, m)`
   - `Cylinder` -> `TransitionMatrices.Cylinder(r, h, m)`
   - `HexagonalPrism` -> `TransitionMatrices.Prism(6, basal_radius, h, m)`
   - `ChebyshevParticle` -> `TransitionMatrices.Chebyshev(r0, epsilon, n, m)`

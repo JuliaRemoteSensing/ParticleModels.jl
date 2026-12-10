@@ -78,12 +78,24 @@ contains(s::Ellipsoid, x::Real, y::Real, z::Real) =
 contains(s::Cylinder, x::Real, y::Real, z::Real) =
     x * x + y * y <= s.radius^2 && abs(z) <= s.height / 2
 
+function _in_hex_section(x::Float64, y::Float64, r::Float64)
+    # Regular hexagon with circumradius r and vertices at phi = k*pi/3
+    ax = abs(x)
+    ay = abs(y)
+    apothem = 0.5 * sqrt(3.0) * r
+    return ay <= apothem && (0.5 * sqrt(3.0) * ax + 0.5 * ay <= apothem)
+end
+
+function _in_hex_strict(x::Float64, y::Float64, r::Float64)
+    ax = abs(x)
+    ay = abs(y)
+    apothem = 0.5 * sqrt(3.0) * r
+    return ay < apothem && (0.5 * sqrt(3.0) * ax + 0.5 * ay < apothem)
+end
+
 function contains(s::HexagonalPrism, x::Real, y::Real, z::Real)
-    abs(z) <= s.height / 2 || return false
-    qx = abs(Float64(x))
-    qy = abs(Float64(y))
-    R = s.basal_radius
-    return qx <= R && sqrt(3) * qy + qx <= sqrt(3) * R
+    abs(Float64(z)) <= s.height / 2 || return false
+    return _in_hex_section(Float64(x), Float64(y), s.basal_radius)
 end
 
 volume(s::Sphere) = 4 / 3 * pi * s.radius^3

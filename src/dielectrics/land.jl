@@ -62,7 +62,8 @@ function epsilon(model::DobsonSoilPermittivity, frequency::Real, temperature::Re
     eps_s = (1.01 + 0.44 * rhos)^2 - 0.062
 
     if mv == 0.0
-        eps_dry = (1.0 + (rhob / rhos) * (eps_s^alpha - 1.0))^(1.0 / alpha)
+        eps_dry_raw = (1.0 + (rhob / rhos) * (eps_s^alpha - 1.0))^(1.0 / alpha)
+        eps_dry = f_ghz < 1.4 ? max(1.0, 1.15 * eps_dry_raw - 0.68) : eps_dry_raw
         return _pack_permittivity(eps_dry, 0.0, model.convention)
     end
 
@@ -84,7 +85,7 @@ function epsilon(model::DobsonSoilPermittivity, frequency::Real, temperature::Re
 
     base_re = 1.0 + (rhob / rhos) * (eps_s^alpha - 1.0) + (mv^beta_p) * (eps_fw_re^alpha) - mv
     eps_re_raw = max(1.0, base_re)^(1.0 / alpha)
-    eps_re = f_ghz < 1.4 ? (1.15 * eps_re_raw - 0.68) : eps_re_raw
+    eps_re = f_ghz < 1.4 ? max(1.0, 1.15 * eps_re_raw - 0.68) : eps_re_raw
     eps_loss = ((mv^beta_pp) * (eps_fw_loss_eff^alpha))^(1.0 / alpha)
     return _pack_permittivity(eps_re, eps_loss, model.convention)
 end

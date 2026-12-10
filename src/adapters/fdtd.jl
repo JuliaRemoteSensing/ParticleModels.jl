@@ -48,32 +48,27 @@ function to_fdtd_grid(particle::Particle; dx::Real, frequency::Real=0.0,
     (isfinite(f) && f >= 0.0) || throw(ArgumentError("frequency must be finite and non-negative"))
     tol = _require_positive("material_tol", material_tol)
     eps_bg = ComplexF64(epsilon_background)
+    (isfinite(real(eps_bg)) && isfinite(imag(eps_bg))) ||
+        throw(ArgumentError("epsilon_background must be finite (got $epsilon_background)"))
     grid = voxelize(particle; dx=dx, frequency=f, temperature=temperature, padding=padding)
 
     sz = size(grid.mask)
+    omega_eps0 = 2π * f * _EPSILON_0_SI
     eps_re = fill(real(eps_bg), sz)
     eps_im = fill(abs(imag(eps_bg)), sz)
-    sigma = fill(2π * f * _EPSILON_0_SI * abs(imag(eps_bg)), sz)
+    sigma = fill(omega_eps0 * abs(imag(eps_bg)), sz)
     mat_ids = zeros(Int, sz)
-    key_to_id = Dict{Tuple{Int64,Int64},Int}()
     materials = ComplexF64[]
-    omega_eps0 = 2π * f * _EPSILON_0_SI
 
     @inbounds for ix in eachindex(grid.x), iy in eachindex(grid.y), iz in eachindex(grid.z)
         grid.mask[ix, iy, iz] || continue
         e = grid.epsilon[ix, iy, iz]
+        mid = _find_or_add_material!(materials, e, tol)
         re_e = real(e)
         im_e = abs(imag(e))
         eps_re[ix, iy, iz] = re_e
         eps_im[ix, iy, iz] = im_e
         sigma[ix, iy, iz] = omega_eps0 * im_e
-        key = _quantize_eps_key(e, tol)
-        mid = get(key_to_id, key, 0)
-        if mid == 0
-            push!(materials, e)
-            mid = length(materials)
-            key_to_id[key] = mid
-        end
         mat_ids[ix, iy, iz] = mid
     end
     return FDTDGrid(grid.x, grid.y, grid.z, grid.dx, grid.origin, grid.mask,

@@ -34,6 +34,12 @@ struct SnowPermittivity{M<:AbstractMixingModel,I<:AbstractDielectricModel,
             throw(ArgumentError("snow density must be in (0, 917] kg/m³ (got $density)"))
         (isfinite(fw) && 0.0 <= fw < 1.0) ||
             throw(ArgumentError("liquid_water_fraction must be in [0, 1) (got $liquid_water_fraction)"))
+        !(mixing isa WienerBoundsMixing) ||
+            throw(ArgumentError("SnowPermittivity requires a scalar-valued mixing rule, not WienerBoundsMixing"))
+        if hasproperty(ice, :convention) && hasproperty(water, :convention) &&
+           ice.convention !== water.convention
+            throw(ArgumentError("ice ($(ice.convention)) and water ($(water.convention)) models must use the same time-harmonic convention"))
+        end
         return new{M,I,W,A}(rho, fw, mixing, ice, water, air)
     end
 end
