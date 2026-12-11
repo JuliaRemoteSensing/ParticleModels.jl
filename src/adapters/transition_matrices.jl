@@ -117,6 +117,20 @@ function _tm_shape_parameters(shape::HollowHexagonalColumn)
         cavity_depth=shape.cavity_depth, mesh=to_mesh(shape))
 end
 
+function _tm_shape_parameters(shape::Bipyramid)
+    return (kind=:mesh, model=:bipyramid,
+        sides=shape.sides, edge_length=shape.edge_length,
+        half_height=shape.half_height, mesh=to_mesh(shape))
+end
+
+function _tm_shape_parameters(shape::Droxtal)
+    return (kind=:mesh, model=:droxtal,
+        sides=shape.sides, edge_length=shape.edge_length,
+        cap_edge_length=shape.cap_edge_length,
+        shaft_half_height=shape.shaft_half_height,
+        total_half_height=shape.total_half_height, mesh=to_mesh(shape))
+end
+
 function _tm_shape_parameters(shape::BeardChuangRaindrop)
     return (kind=:star_shaped, model=:beard_chuang_raindrop,
         equiv_radius=shape.equiv_radius, diameter_mm=shape.diameter_mm,

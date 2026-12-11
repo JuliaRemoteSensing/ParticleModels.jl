@@ -29,4 +29,16 @@
     voronoi_input = to_transition_matrices(voronoi)
     @test voronoi_input.shape.kind == :mesh
     @test voronoi_input.shape.model == :voronoi_irregular_aggregate
+
+    bip = Particle(Bipyramid(4, 1.0, 1.0 / sqrt(2.0)), HomogeneousMedium(2.0 + 0im))
+    bip_input = to_transition_matrices(bip)
+    @test bip_input.shape.kind == :mesh
+    @test bip_input.shape.model == :bipyramid
+    @test length(bip_input.shape.mesh.faces) == 8
+
+    drx = Particle(Droxtal(6, 0.8, 0.45, 0.0, 0.75), HomogeneousMedium(2.0 + 0im))
+    drx_input = to_transition_matrices(drx)
+    @test drx_input.shape.kind == :mesh
+    @test drx_input.shape.model == :droxtal
+    @test !isempty(drx_input.shape.mesh.faces)
 end
