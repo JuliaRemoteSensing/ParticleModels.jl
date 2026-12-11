@@ -78,6 +78,10 @@ Additional implemented shapes:
 - `SnowAggregate`: reproducible random aggregate of small prism/spheroid/sphere
   monomers.
 - `MeltingSnowflake`: geometry wrapper for melting aggregate workflows.
+- `Bipyramid`: regular `N`-gonal symmetric bipyramid (e.g., octahedron for `N = 4`,
+  hexagonal bipyramid for `N = 6`) with tight `bounding_box` and closed oriented `to_mesh`.
+- `Droxtal`: Yang et al. (2003) faceted `N`-fold ice droxtal (`shaft_half_height >= 0`,
+  with watertight 3-ring manifold closure at `shaft_half_height == 0`).
 
 ## Snow-Crystal And Polyhedral Shapes
 

@@ -379,9 +379,21 @@ function surface_area(s::Bipyramid)
     return s.sides * s.edge_length * slant
 end
 
+function _ngon_xy_extrema(n::Int, Rc::Float64)
+    xmin = Inf; xmax = -Inf; ymin = Inf; ymax = -Inf
+    for k in 0:(n - 1)
+        ang = 2π * k / n
+        x = Rc * cos(ang); y = Rc * sin(ang)
+        x < xmin && (xmin = x); x > xmax && (xmax = x)
+        y < ymin && (ymin = y); y > ymax && (ymax = y)
+    end
+    return xmin, xmax, ymin, ymax
+end
+
 function bounding_box(s::Bipyramid)
     Rc = 0.5 * s.edge_length / sin(π / s.sides)
-    return ((-Rc, -Rc, -s.half_height), (Rc, Rc, s.half_height))
+    xmin, xmax, ymin, ymax = _ngon_xy_extrema(s.sides, Rc)
+    return ((xmin, ymin, -s.half_height), (xmax, ymax, s.half_height))
 end
 
 function to_mesh(s::Bipyramid; resolution=:medium)
@@ -465,7 +477,8 @@ end
 
 function bounding_box(s::Droxtal)
     Rc = 0.5 * s.edge_length / sin(π / s.sides)
-    return ((-Rc, -Rc, -s.total_half_height), (Rc, Rc, s.total_half_height))
+    xmin, xmax, ymin, ymax = _ngon_xy_extrema(s.sides, Rc)
+    return ((xmin, ymin, -s.total_half_height), (xmax, ymax, s.total_half_height))
 end
 
 function to_mesh(s::Droxtal; resolution=:medium)
@@ -474,25 +487,42 @@ function to_mesh(s::Droxtal; resolution=:medium)
     Rc_c = 0.5 * s.cap_edge_length / sin(π / n)
     hs, ht = s.shaft_half_height, s.total_half_height
     verts = Point3[]
-    # 4 rings: bottom cap (1..n), bottom shoulder (n+1..2n), top shoulder (2n+1..3n), top cap (3n+1..4n)
-    for (r, z) in ((Rc_c, -ht), (Rc, -hs), (Rc, hs), (Rc_c, ht))
-        for k in 0:(n - 1)
-            ang = 2π * k / n
-            push!(verts, (r * cos(ang), r * sin(ang), z))
-        end
-    end
-    push!(verts, (0.0, 0.0, -ht)) # 4n + 1: bottom cap center
-    push!(verts, (0.0, 0.0,  ht)) # 4n + 2: top cap center
     faces = NTuple{3,Int}[]
-    for k in 1:n
-        kn = k == n ? 1 : k + 1
-        push!(faces, (4n + 1, kn, k))                 # bottom cap
-        push!(faces, (k, kn, n + kn)); push!(faces, (k, n + kn, n + k))           # bottom frustum
-        if hs > 0.0
-            push!(faces, (n + k, n + kn, 2n + kn)); push!(faces, (n + k, 2n + kn, 2n + k)) # shaft
+    if hs > 0.0
+        # 4 distinct rings: bottom cap (1..n), bottom shoulder (n+1..2n), top shoulder (2n+1..3n), top cap (3n+1..4n)
+        for (r, z) in ((Rc_c, -ht), (Rc, -hs), (Rc, hs), (Rc_c, ht))
+            for k in 0:(n - 1)
+                ang = 2π * k / n
+                push!(verts, (r * cos(ang), r * sin(ang), z))
+            end
         end
-        push!(faces, (2n + k, 2n + kn, 3n + kn)); push!(faces, (2n + k, 3n + kn, 3n + k)) # top frustum
-        push!(faces, (3n + k, 3n + kn, 4n + 2))       # top cap
+        push!(verts, (0.0, 0.0, -ht)) # 4n + 1: bottom cap center
+        push!(verts, (0.0, 0.0,  ht)) # 4n + 2: top cap center
+        for k in 1:n
+            kn = k == n ? 1 : k + 1
+            push!(faces, (4n + 1, kn, k))                                              # bottom cap
+            push!(faces, (k, kn, n + kn));       push!(faces, (k, n + kn, n + k))      # bottom frustum
+            push!(faces, (n + k, n + kn, 2n + kn)); push!(faces, (n + k, 2n + kn, 2n + k)) # shaft
+            push!(faces, (2n + k, 2n + kn, 3n + kn)); push!(faces, (2n + k, 3n + kn, 3n + k)) # top frustum
+            push!(faces, (3n + k, 3n + kn, 4n + 2))                                    # top cap
+        end
+    else
+        # 3 rings when hs == 0: share a single equatorial ring (n+1..2n) so the mesh is a closed 2-manifold!
+        for (r, z) in ((Rc_c, -ht), (Rc, 0.0), (Rc_c, ht))
+            for k in 0:(n - 1)
+                ang = 2π * k / n
+                push!(verts, (r * cos(ang), r * sin(ang), z))
+            end
+        end
+        push!(verts, (0.0, 0.0, -ht)) # 3n + 1: bottom cap center
+        push!(verts, (0.0, 0.0,  ht)) # 3n + 2: top cap center
+        for k in 1:n
+            kn = k == n ? 1 : k + 1
+            push!(faces, (3n + 1, kn, k))                                              # bottom cap
+            push!(faces, (k, kn, n + kn));         push!(faces, (k, n + kn, n + k))    # bottom frustum
+            push!(faces, (n + k, n + kn, 2n + kn)); push!(faces, (n + k, 2n + kn, 2n + k)) # top frustum
+            push!(faces, (2n + k, 2n + kn, 3n + 2))                                    # top cap
+        end
     end
     return SurfaceMesh(verts, faces)
 end

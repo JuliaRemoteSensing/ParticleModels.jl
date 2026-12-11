@@ -79,5 +79,5 @@ the raw branch).
 - [`to_igom_mesh`](@ref) returns an outward-oriented [`OpticalSurfaceMesh`](@ref)
   with unit outward `face_normals`, `face_areas`, `face_centroids`,
   divergence-theorem `volume`, `surface_area`, and passive `refractive_index`.
-  Pair with [`export_obj`](@ref), [`export_stl`](@ref), or [`export_vtk`](@ref)
+  Pair with [`export_obj`](@ref), [`import_obj`](@ref), [`export_stl`](@ref), or [`export_vtk`](@ref)
   for external ray-tracing codes.

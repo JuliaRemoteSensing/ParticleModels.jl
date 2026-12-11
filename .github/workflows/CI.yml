@@ -33,4 +33,5 @@ jobs:
         with:
           files: lcov.info
           flags: julia-${{ matrix.version }}-${{ matrix.os }}
+          token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
