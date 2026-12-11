@@ -26,7 +26,9 @@ end
 export_obj(path::AbstractString, shape::AbstractParticleShape; resolution=:medium) =
     export_obj(path, to_mesh(shape; resolution=resolution))
 
-# Ear-clipping triangulation of a simple planar polygon (handles both convex and concave polygons!).
+# Scale-invariant 2D ear-clipping triangulation of a simple planar polygon
+# (handles both convex and concave polygons at arbitrary physical length scales,
+# e.g. nanometer aerosols to meter-scale objects).
 function _obj_ear_clip(verts::Vector{Point3}, idxs::Vector{Int}, path::AbstractString, lineno::Int)
     clean = Int[]
     for idx in idxs
@@ -41,22 +43,36 @@ function _obj_ear_clip(verts::Vector{Point3}, idxs::Vector{Int}, path::AbstractS
     nf >= 3 || throw(ArgumentError("$path:$lineno: degenerate face with fewer than 3 distinct vertices"))
     nf == 3 && return NTuple{3, Int}[(clean[1], clean[2], clean[3])]
 
-    # Newell normal of the polygon
+    # Shift to first vertex and normalize by maximum edge/vertex span so all predicates are scale-invariant!
+    p0 = verts[clean[1]]
+    scale = 0.0
+    for idx in clean
+        p = verts[idx]
+        d = hypot(p[1] - p0[1], p[2] - p0[2], p[3] - p0[3])
+        d > scale && (scale = d)
+    end
+    scale > 0.0 || throw(ArgumentError("$path:$lineno: degenerate zero-area polygonal face"))
+    inv_s = inv(scale)
+    qpts = [((verts[idx][1] - p0[1]) * inv_s,
+             (verts[idx][2] - p0[2]) * inv_s,
+             (verts[idx][3] - p0[3]) * inv_s) for idx in clean]
+
+    # Newell normal of normalized O(1) polygon
     nx = 0.0; ny = 0.0; nz = 0.0
     for i in 1:nf
-        p1 = verts[clean[i]]; p2 = verts[clean[mod1(i + 1, nf)]]
+        p1 = qpts[i]; p2 = qpts[mod1(i + 1, nf)]
         nx += (p1[2] - p2[2]) * (p1[3] + p2[3])
         ny += (p1[3] - p2[3]) * (p1[1] + p2[1])
         nz += (p1[1] - p2[1]) * (p1[2] + p2[2])
     end
     nlen = hypot(nx, ny, nz)
-    nlen > 1e-14 || throw(ArgumentError("$path:$lineno: degenerate zero-area polygonal face"))
+    nlen > 1e-12 || throw(ArgumentError("$path:$lineno: degenerate zero-area polygonal face"))
     n̂ = (nx / nlen, ny / nlen, nz / nlen)
 
-    # First non-zero edge projected into polygon plane for orthonormal 2D basis (û, v̂)
+    # First non-zero normalized edge projected into polygon plane for orthonormal 2D basis (û, v̂)
     û = (0.0, 0.0, 0.0)
     for i in 1:nf
-        a = verts[clean[i]]; b = verts[clean[mod1(i + 1, nf)]]
+        a = qpts[i]; b = qpts[mod1(i + 1, nf)]
         e = (b[1] - a[1], b[2] - a[2], b[3] - a[3])
         d = e[1] * n̂[1] + e[2] * n̂[2] + e[3] * n̂[3]
         ep = (e[1] - d * n̂[1], e[2] - d * n̂[2], e[3] - d * n̂[3])
@@ -68,11 +84,8 @@ function _obj_ear_clip(verts::Vector{Point3}, idxs::Vector{Int}, path::AbstractS
     v̂ = (n̂[2] * û[3] - n̂[3] * û[2],
          n̂[3] * û[1] - n̂[1] * û[3],
          n̂[1] * û[2] - n̂[2] * û[1])
-    p0 = verts[clean[1]]
-    pts2d = [(
-        (verts[idx][1] - p0[1]) * û[1] + (verts[idx][2] - p0[2]) * û[2] + (verts[idx][3] - p0[3]) * û[3],
-        (verts[idx][1] - p0[1]) * v̂[1] + (verts[idx][2] - p0[2]) * v̂[2] + (verts[idx][3] - p0[3]) * v̂[3],
-    ) for idx in clean]
+    pts2d = [(q[1] * û[1] + q[2] * û[2] + q[3] * û[3],
+              q[1] * v̂[1] + q[2] * v̂[2] + q[3] * v̂[3]) for q in qpts]
 
     @inline cross2(a, b, c) = (b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1])
     @inline function pt_in_tri(p, a, b, c)
@@ -91,7 +104,7 @@ function _obj_ear_clip(verts::Vector{Point3}, idxs::Vector{Int}, path::AbstractS
         for k in 1:m_rem
             ip = rem[mod1(k - 1, m_rem)]; ic = rem[k]; inx = rem[mod1(k + 1, m_rem)]
             a, b, c = pts2d[ip], pts2d[ic], pts2d[inx]
-            cross2(a, b, c) > 1e-14 || continue
+            cross2(a, b, c) > 1e-12 || continue
             any_in = false
             for j in rem
                 (j == ip || j == ic || j == inx) && continue
@@ -106,28 +119,50 @@ function _obj_ear_clip(verts::Vector{Point3}, idxs::Vector{Int}, path::AbstractS
             end
         end
         if !clipped
-            for k in 2:(length(rem) - 1)
-                push!(tris, (clean[rem[1]], clean[rem[k]], clean[rem[k + 1]]))
+            # Allow stripping strictly collinear intermediate vertices only if polygon remains simple
+            stripped = false
+            for k in 1:length(rem)
+                ip = rem[mod1(k - 1, length(rem))]; ic = rem[k]; inx = rem[mod1(k + 1, length(rem))]
+                if abs(cross2(pts2d[ip], pts2d[ic], pts2d[inx])) <= 1e-12
+                    deleteat!(rem, k); stripped = true; break
+                end
             end
-            empty!(rem)
-            break
+            stripped || throw(ArgumentError("$path:$lineno: cannot triangulate non-simple or self-intersecting polygonal face"))
         end
     end
     if length(rem) == 3
+        a, b, c = pts2d[rem[1]], pts2d[rem[2]], pts2d[rem[3]]
+        cross2(a, b, c) > 1e-12 ||
+            throw(ArgumentError("$path:$lineno: remaining triangle after ear-clipping is degenerate or reversed"))
         push!(tris, (clean[rem[1]], clean[rem[2]], clean[rem[3]]))
     end
     return tris
+end
+
+@inline function _obj_parse_float(tok::AbstractString, path::AbstractString, lineno::Int)
+    v = tryparse(Float64, tok)
+    (v !== nothing && isfinite(v)) ||
+        throw(ArgumentError("$path:$lineno: invalid or non-finite vertex coordinate '$tok'"))
+    return v
+end
+
+@inline function _obj_parse_int(tok::AbstractString, path::AbstractString, lineno::Int)
+    v = tryparse(Int, tok)
+    v === nothing &&
+        throw(ArgumentError("$path:$lineno: invalid integer vertex index '$tok'"))
+    return v
 end
 
 """
     import_obj(path::AbstractString) -> SurfaceMesh
 
 Read a Wavefront `.obj` mesh from `path` into a `SurfaceMesh`. Supports
-triangles and arbitrary simple planar `k`-gon faces (triangulated via 2D
-ear-clipping so both convex and concave polygons are handled accurately),
-negative relative indices, `v/vt/vn` face tuples, and inline `#` comments.
-Throws `ArgumentError` on malformed records, non-finite coordinates, out-of-bounds
-vertex indices, or meshes with no faces.
+triangles and arbitrary simple planar `k`-gon faces (triangulated via
+scale-invariant 2D ear-clipping so both convex and concave polygons are handled
+accurately at any physical scale), negative relative indices, `v/vt/vn` face
+tuples, and inline `#` comments. Throws `ArgumentError` with `path:line`
+context on malformed records, invalid numbers/indices, non-simple polygons, or
+meshes with no faces.
 """
 function import_obj(path::AbstractString)
     verts = Point3[]
@@ -140,11 +175,9 @@ function import_obj(path::AbstractString)
             if toks[1] == "v"
                 length(toks) >= 4 ||
                     throw(ArgumentError("$path:$lineno: vertex record requires 3 coordinates"))
-                x = parse(Float64, toks[2])
-                y = parse(Float64, toks[3])
-                z = parse(Float64, toks[4])
-                (isfinite(x) && isfinite(y) && isfinite(z)) ||
-                    throw(ArgumentError("$path:$lineno: non-finite vertex coordinate"))
+                x = _obj_parse_float(toks[2], path, lineno)
+                y = _obj_parse_float(toks[3], path, lineno)
+                z = _obj_parse_float(toks[4], path, lineno)
                 push!(verts, (x, y, z))
             elseif toks[1] == "f"
                 length(toks) >= 4 ||
@@ -152,7 +185,7 @@ function import_obj(path::AbstractString)
                 nv = length(verts)
                 idxs = Int[]
                 for tok in @view toks[2:end]
-                    raw_idx = parse(Int, first(split(tok, '/')))
+                    raw_idx = _obj_parse_int(first(split(tok, '/')), path, lineno)
                     raw_idx == 0 &&
                         throw(ArgumentError("$path:$lineno: OBJ vertex index 0 is invalid"))
                     idx = if raw_idx < 0
