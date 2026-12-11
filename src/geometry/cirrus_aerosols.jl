@@ -332,3 +332,167 @@ function to_mesh(c::HollowHexagonalColumn; resolution=:medium)
     end
     return SurfaceMesh(verts, faces)
 end
+
+"""
+    Bipyramid(sides, edge_length, half_height)
+
+Regular `sides`-gonal symmetric bipyramid centered on the origin (e.g., regular
+octahedron for `sides = 4` with `half_height = edge_length / √2`, hexagonal ice
+bipyramid for `sides = 6`): equatorial regular `sides`-gon of side length
+`edge_length` in `z = 0` (one vertex at `φ = 0`), with apexes at `z = ±half_height`.
+"""
+struct Bipyramid <: AbstractParticleShape
+    sides::Int
+    edge_length::Float64
+    half_height::Float64
+    function Bipyramid(sides::Integer, edge_length::Real, half_height::Real)
+        n = Int(sides)
+        n >= 3 || throw(ArgumentError("Bipyramid requires sides >= 3"))
+        return new(n, _require_positive("edge_length", edge_length),
+            _require_positive("half_height", half_height))
+    end
+end
+
+Bipyramid(edge_length::Real, half_height::Real) = Bipyramid(6, edge_length, half_height)
+
+function _in_ngon_xy(x::Float64, y::Float64, n::Int, apothem::Float64)
+    φ = mod(mod2pi(atan(y, x)), 2π / n)
+    return hypot(x, y) <= apothem / cos(abs(φ - π / n))
+end
+
+function contains(s::Bipyramid, x::Real, y::Real, z::Real)
+    az = abs(Float64(z))
+    az <= s.half_height || return false
+    b = 0.5 * s.edge_length / tan(π / s.sides)
+    beff = b * (1.0 - az / s.half_height)
+    return _in_ngon_xy(Float64(x), Float64(y), s.sides, beff)
+end
+
+function volume(s::Bipyramid)
+    base_area = (s.sides * s.edge_length^2) / (4.0 * tan(π / s.sides))
+    return (2.0 * base_area * s.half_height) / 3.0
+end
+
+function surface_area(s::Bipyramid)
+    b = 0.5 * s.edge_length / tan(π / s.sides)
+    slant = hypot(b, s.half_height)
+    return s.sides * s.edge_length * slant
+end
+
+function bounding_box(s::Bipyramid)
+    Rc = 0.5 * s.edge_length / sin(π / s.sides)
+    return ((-Rc, -Rc, -s.half_height), (Rc, Rc, s.half_height))
+end
+
+function to_mesh(s::Bipyramid; resolution=:medium)
+    n = s.sides
+    Rc = 0.5 * s.edge_length / sin(π / n)
+    verts = Point3[(Rc * cos(2π * k / n), Rc * sin(2π * k / n), 0.0) for k in 0:(n - 1)]
+    push!(verts, (0.0, 0.0, s.half_height))  # n + 1: top apex
+    push!(verts, (0.0, 0.0, -s.half_height)) # n + 2: bottom apex
+    faces = NTuple{3,Int}[]
+    for k in 1:n
+        kn = k == n ? 1 : k + 1
+        push!(faces, (k, kn, n + 1))
+        push!(faces, (kn, k, n + 2))
+    end
+    return SurfaceMesh(verts, faces)
+end
+
+"""
+    Droxtal(sides, edge_length, cap_edge_length, shaft_half_height, total_half_height)
+    Droxtal(edge_length, cap_edge_length, shaft_half_height, total_half_height)
+
+Symmetric faceted `sides`-fold atmospheric ice droxtal (default `sides = 6` for
+the classic 20-faced Yang et al. 2003 cirrus droxtal): equatorial vertical shaft
+spanning `z ∈ [-shaft_half_height, shaft_half_height]` with side length
+`edge_length`, bounded above and below by pyramidal frusta tapering to flat caps
+of side length `cap_edge_length` (`0 < cap_edge_length < edge_length`) at
+`z = ±total_half_height`.
+"""
+struct Droxtal <: AbstractParticleShape
+    sides::Int
+    edge_length::Float64
+    cap_edge_length::Float64
+    shaft_half_height::Float64
+    total_half_height::Float64
+    function Droxtal(sides::Integer, edge_length::Real, cap_edge_length::Real,
+            shaft_half_height::Real, total_half_height::Real)
+        n = Int(sides)
+        n >= 3 || throw(ArgumentError("Droxtal requires sides >= 3"))
+        a = _require_positive("edge_length", edge_length)
+        ac = _require_positive("cap_edge_length", cap_edge_length)
+        ac < a || throw(ArgumentError("Droxtal requires cap_edge_length < edge_length"))
+        hs = Float64(shaft_half_height)
+        (isfinite(hs) && hs >= 0.0) || throw(ArgumentError("Droxtal requires shaft_half_height >= 0"))
+        ht = _require_positive("total_half_height", total_half_height)
+        ht > hs || throw(ArgumentError("Droxtal requires total_half_height > shaft_half_height"))
+        return new(n, a, ac, hs, ht)
+    end
+end
+
+Droxtal(edge_length::Real, cap_edge_length::Real, shaft_half_height::Real, total_half_height::Real) =
+    Droxtal(6, edge_length, cap_edge_length, shaft_half_height, total_half_height)
+
+function contains(s::Droxtal, x::Real, y::Real, z::Real)
+    az = abs(Float64(z))
+    az <= s.total_half_height || return false
+    b_eq = 0.5 * s.edge_length / tan(π / s.sides)
+    b_cap = 0.5 * s.cap_edge_length / tan(π / s.sides)
+    beff = az <= s.shaft_half_height ? b_eq :
+           b_eq + (b_cap - b_eq) * ((az - s.shaft_half_height) / (s.total_half_height - s.shaft_half_height))
+    return _in_ngon_xy(Float64(x), Float64(y), s.sides, beff)
+end
+
+function volume(s::Droxtal)
+    c_n = s.sides / (4.0 * tan(π / s.sides))
+    A_eq = c_n * s.edge_length^2
+    A_cap = c_n * s.cap_edge_length^2
+    h_fr = s.total_half_height - s.shaft_half_height
+    return 2.0 * A_eq * s.shaft_half_height + 2.0 * (h_fr / 3.0) * (A_eq + A_cap + sqrt(A_eq * A_cap))
+end
+
+function surface_area(s::Droxtal)
+    n = s.sides
+    c_n = n / (4.0 * tan(π / n))
+    b_eq = 0.5 * s.edge_length / tan(π / n)
+    b_cap = 0.5 * s.cap_edge_length / tan(π / n)
+    slant = hypot(b_eq - b_cap, s.total_half_height - s.shaft_half_height)
+    return 2.0 * c_n * s.cap_edge_length^2 +
+           n * s.edge_length * (2.0 * s.shaft_half_height) +
+           n * (s.edge_length + s.cap_edge_length) * slant
+end
+
+function bounding_box(s::Droxtal)
+    Rc = 0.5 * s.edge_length / sin(π / s.sides)
+    return ((-Rc, -Rc, -s.total_half_height), (Rc, Rc, s.total_half_height))
+end
+
+function to_mesh(s::Droxtal; resolution=:medium)
+    n = s.sides
+    Rc = 0.5 * s.edge_length / sin(π / n)
+    Rc_c = 0.5 * s.cap_edge_length / sin(π / n)
+    hs, ht = s.shaft_half_height, s.total_half_height
+    verts = Point3[]
+    # 4 rings: bottom cap (1..n), bottom shoulder (n+1..2n), top shoulder (2n+1..3n), top cap (3n+1..4n)
+    for (r, z) in ((Rc_c, -ht), (Rc, -hs), (Rc, hs), (Rc_c, ht))
+        for k in 0:(n - 1)
+            ang = 2π * k / n
+            push!(verts, (r * cos(ang), r * sin(ang), z))
+        end
+    end
+    push!(verts, (0.0, 0.0, -ht)) # 4n + 1: bottom cap center
+    push!(verts, (0.0, 0.0,  ht)) # 4n + 2: top cap center
+    faces = NTuple{3,Int}[]
+    for k in 1:n
+        kn = k == n ? 1 : k + 1
+        push!(faces, (4n + 1, kn, k))                 # bottom cap
+        push!(faces, (k, kn, n + kn)); push!(faces, (k, n + kn, n + k))           # bottom frustum
+        if hs > 0.0
+            push!(faces, (n + k, n + kn, 2n + kn)); push!(faces, (n + k, 2n + kn, 2n + k)) # shaft
+        end
+        push!(faces, (2n + k, 2n + kn, 3n + kn)); push!(faces, (2n + k, 3n + kn, 3n + k)) # top frustum
+        push!(faces, (3n + k, 3n + kn, 4n + 2))       # top cap
+    end
+    return SurfaceMesh(verts, faces)
+end

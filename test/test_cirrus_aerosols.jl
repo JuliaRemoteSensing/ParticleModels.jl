@@ -36,4 +36,26 @@
 
     @test_throws ArgumentError ChebyshevParticle(1.0, 1.0, 2)
     @test_throws ArgumentError HollowHexagonalColumn(0.5, 1.0; cavity_depth=0.6)
+
+    # Regular N-gonal Bipyramid (octahedron N=4 and hexagonal bipyramid N=6)
+    oct = Bipyramid(4, 1.0, 1.0 / sqrt(2.0))
+    @test isapprox(volume(oct), sqrt(2.0) / 3.0; rtol=1e-12)
+    @test isapprox(surface_area(oct), 2.0 * sqrt(3.0); rtol=1e-12)
+    @test contains(oct, 0.0, 0.0, 0.5) && !contains(oct, 0.0, 0.0, 0.8)
+    @test length(to_mesh(oct).faces) == 8
+
+    bip6 = Bipyramid(6, 0.8, 1.0)
+    @test volume(bip6) ≈ (2.0 / 3.0) * (1.5 * sqrt(3.0) * 0.8^2) * 1.0
+    @test length(to_mesh(bip6).faces) == 12
+    @test_throws ArgumentError Bipyramid(2, 1.0, 1.0)
+
+    # Faceted Droxtal (20-faced N=6 with shaft and 14-faced shaftless frustum)
+    drx = Droxtal(6, 0.8, 0.45, 0.35, 0.75)
+    @test volume(drx) > 0 && surface_area(drx) > 0
+    @test contains(drx, 0.0, 0.0, 0.6) && !contains(drx, 0.0, 0.0, 0.8)
+    @test !isempty(to_mesh(drx).faces)
+    drx0 = Droxtal(0.8, 0.45, 0.0, 0.75)
+    @test volume(drx0) > 0 && volume(drx0) < volume(drx)
+    @test_throws ArgumentError Droxtal(6, 0.8, 0.9, 0.35, 0.75)
+    @test_throws ArgumentError Droxtal(6, 0.8, 0.45, 0.8, 0.75)
 end

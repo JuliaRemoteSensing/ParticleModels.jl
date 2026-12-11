@@ -4,6 +4,18 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.1] - 2026-12-11
+
+### Added
+
+- **Faceted atmospheric crystal shapes (`src/geometry/cirrus_aerosols.jl`)**:
+  `Bipyramid(sides, edge_length, half_height)` (regular `N`-gonal symmetric bipyramid, e.g., octahedron for `N = 4` and hexagonal bipyramid for `N = 6`) and `Droxtal(sides, edge_length, cap_edge_length, shaft_half_height, total_half_height)` (Yang et al. 2003 faceted ice droxtal) with `contains`, `volume`, `surface_area`, `bounding_box`, and `to_mesh`.
+- **Wavefront `.obj` reader (`src/io/obj.jl`)**: `import_obj(path) -> SurfaceMesh`, supporting triangles, fan-triangulated `k`-gon faces, negative indices, `v/vt/vn` face tuples, and inline `#` comments.
+
+### Changed
+
+- Widened optional `TransitionMatrices` extension compatibility to `"0.8, 0.9"`.
+
 ## [0.1.0] - 2026-12-09
 
 ### Added
