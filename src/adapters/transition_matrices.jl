@@ -2,6 +2,11 @@ function _tm_shape_parameters(shape::Sphere)
     return (kind=:sphere, radius=shape.radius)
 end
 
+function _tm_shape_parameters(shape::LatticeShape)
+    return (kind=:lattice, dx=shape.dx, origin=shape.origin,
+        cells=sort!(collect(shape.cells)))
+end
+
 function _tm_shape_parameters(shape::Spheroid)
     return (kind=:spheroid, a=shape.a, c=shape.c)
 end

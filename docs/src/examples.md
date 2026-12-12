@@ -17,3 +17,10 @@ The extended gallery writes shaded 3D SVGs for square pyramids, pyramid stacks,
 bullet rosettes, sector snowflakes, dendrites, and Voronoi aggregates, plus
 mixing sweeps for Polder-van Santen, Sihvola, Hanai, Rayleigh, and
 self-consistent models.
+
+`examples/example_13_mixed_phase_precipitation.jl` builds a dry and
+partially melted dendrite, directionally rimed snow, and water-coated hail.
+It writes 3D SVG previews and ADDA geometries and evaluates the FDTD material
+fields. Pass `--iitm` to run a lattice scattering smoke case and compare
+the coated hail against layered-sphere Mie with TransitionMatrices installed.
+See [the model guide](precipitation_models.md).
