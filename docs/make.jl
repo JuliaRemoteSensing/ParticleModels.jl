@@ -15,6 +15,7 @@ makedocs(;
         "Dielectrics" => "dielectrics.md",
         "Mixing" => "mixing.md",
         "Media" => "media.md",
+        "Mixed-Phase Precipitation" => "precipitation_models.md",
         "Adapters" => "adapters.md",
         "Validation" => "validation.md",
         "Examples" => "examples.md",

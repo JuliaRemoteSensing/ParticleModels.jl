@@ -384,19 +384,19 @@ Write a shaded 3D SVG rendering of the occupied boundary voxels.
 """
 function plot_voxels3d(path::AbstractString, grid::VoxelGrid; title="VoxelGrid 3D",
         base_color=(96, 156, 123), material_colors=true, cutaway=false,
-        cut_axis=:x, cut_position=0.0, kwargs...)
+        cut_axis=:x, cut_position=0.0, stroke_width=0.25, kwargs...)
     if material_colors
         mesh, face_eps = _voxel_boundary_mesh_with_eps(grid; cutaway=cutaway,
             cut_axis=cut_axis, cut_position=cut_position)
         isempty(face_eps) && return _render_mesh3d(path, mesh; title=title,
-            base_color=base_color, stroke_width=0.25, kwargs...)
+            base_color=base_color, stroke_width=stroke_width, kwargs...)
         emin, emax = minimum(real.(face_eps)), maximum(real.(face_eps))
         colors = [_eps_rgb(eps_value, emin, emax) for eps_value in face_eps]
         return _render_colored_mesh3d(path, mesh, colors; title=title,
-            stroke_width=0.25, kwargs...)
+            stroke_width=stroke_width, kwargs...)
     end
     return _render_mesh3d(path, _voxel_boundary_mesh(grid); title=title,
-        base_color=base_color, stroke_width=0.25, kwargs...)
+        base_color=base_color, stroke_width=stroke_width, kwargs...)
 end
 
 """

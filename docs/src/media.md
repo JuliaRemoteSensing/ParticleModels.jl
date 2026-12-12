@@ -31,6 +31,9 @@ Implemented spatial media include:
   particles
 - `MultiPhaseMeltingSnowMedium` for radial three-phase melting-snow profiles
 
+For explicitly resolved ice-water voxels or a mass-conserving water shell, see
+[mixed-phase precipitation](precipitation_models.md).
+
 For the radial multiphase model, local volume fractions are interpolated as:
 
 ```math
