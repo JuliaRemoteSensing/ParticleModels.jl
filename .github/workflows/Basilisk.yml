@@ -49,6 +49,18 @@ jobs:
             sudo apt-get install -y podman
           fi
       - name: Build and run the optional Linux solver container
+        timeout-minutes: 6
         env:
           PARTICLEMODELS_BASILISK_OUT: ${{ runner.temp }}
         run: julia --startup-file=no --project=. test/basilisk_solver_smoke.jl ${{ matrix.engine }}
+      - name: Keep Basilisk diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: basilisk-${{ matrix.engine }}-${{ matrix.os }}-diagnostics
+          path: |
+            ${{ runner.temp }}/basilisk-raindrop-*/settings.txt
+            ${{ runner.temp }}/basilisk-raindrop-*/solver.log
+            ${{ runner.temp }}/basilisk-raindrop-*/history.csv
+            ${{ runner.temp }}/basilisk-raindrop-*/profile.csv
+          if-no-files-found: ignore
