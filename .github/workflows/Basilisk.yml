@@ -1,0 +1,66 @@
+name: Basilisk CFD
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'solvers/basilisk/**'
+      - 'src/adapters/basilisk.jl'
+      - 'src/geometry/cfd_raindrop.jl'
+      - 'test/basilisk_solver_smoke.jl'
+      - '.github/workflows/Basilisk.yml'
+  pull_request:
+    paths:
+      - 'solvers/basilisk/**'
+      - 'src/adapters/basilisk.jl'
+      - 'src/geometry/cfd_raindrop.jl'
+      - 'test/basilisk_solver_smoke.jl'
+      - '.github/workflows/Basilisk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  solver:
+    name: ${{ matrix.engine }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            engine: docker
+          - os: ubuntu-24.04-arm
+            engine: docker
+          - os: ubuntu-24.04
+            engine: podman
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1'
+      - name: Ensure Podman is available
+        if: matrix.engine == 'podman'
+        run: |
+          if ! command -v podman >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y podman
+          fi
+      - name: Build and run the optional Linux solver container
+        timeout-minutes: 6
+        env:
+          PARTICLEMODELS_BASILISK_OUT: ${{ runner.temp }}
+        run: julia --startup-file=no --project=. test/basilisk_solver_smoke.jl ${{ matrix.engine }}
+      - name: Keep Basilisk diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: basilisk-${{ matrix.engine }}-${{ matrix.os }}-diagnostics
+          path: |
+            ${{ runner.temp }}/basilisk-raindrop-*/settings.txt
+            ${{ runner.temp }}/basilisk-raindrop-*/solver.log
+            ${{ runner.temp }}/basilisk-raindrop-*/history.csv
+            ${{ runner.temp }}/basilisk-raindrop-*/profile.csv
+          if-no-files-found: ignore

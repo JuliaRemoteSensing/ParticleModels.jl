@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use ParticleModels.jl, please cite the software and the associated CPC article when available."
+message: "Please cite ParticleModels.jl. If you use its CFD raindrop workflow, also cite Basilisk and the numerical methods listed in references."
 title: "ParticleModels.jl: particle geometry and dielectric preprocessing for electromagnetic scattering"
 type: software
 authors:
@@ -7,8 +7,8 @@ authors:
     given-names: Yu
 repository-code: "https://github.com/JuliaRemoteSensing/ParticleModels.jl"
 license: MIT
-version: 0.1.0
-date-released: 2026-06-26
+version: 0.1.1
+date-released: 2026-12-11
 keywords:
   - Julia
   - remote sensing
@@ -16,3 +16,36 @@ keywords:
   - effective medium
   - hydrometeor
   - T-matrix
+references:
+  - type: software
+    title: Basilisk
+    authors:
+      - family-names: Popinet
+        given-names: "Stéphane"
+    url: "https://basilisk.fr/"
+    scope: "Optional two-phase CFD solver for raindrop snapshots; record the version or source revision used."
+  - type: article
+    title: "An accurate adaptive solver for surface-tension-driven interfacial flows"
+    authors:
+      - family-names: Popinet
+        given-names: "Stéphane"
+    journal: Journal of Computational Physics
+    year: 2009
+    volume: 228
+    issue: 16
+    start: 5838
+    end: 5866
+    doi: "10.1016/j.jcp.2009.04.042"
+    scope: "Underlying adaptive geometric VOF and balanced-force capillary method, originally presented for Gerris."
+  - type: article
+    title: "Numerical Models of Surface Tension"
+    authors:
+      - family-names: Popinet
+        given-names: "Stéphane"
+    journal: Annual Review of Fluid Mechanics
+    year: 2018
+    volume: 50
+    start: 49
+    end: 75
+    doi: "10.1146/annurev-fluid-122316-045034"
+    scope: "Review of numerical surface-tension methods."

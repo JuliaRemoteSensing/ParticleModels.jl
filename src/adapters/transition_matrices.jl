@@ -142,6 +142,9 @@ function _tm_shape_parameters(shape::BeardChuangRaindrop)
         coeffs=shape.coeffs)
 end
 
+_tm_shape_parameters(shape::CFDRaindrop) =
+    (kind=:star_shaped, model=:basilisk_raindrop, radii=copy(shape.radii))
+
 function _tm_shape_parameters(shape::ConicalGraupel)
     return (kind=:star_shaped, model=:conical_graupel,
         radius=shape.radius, height=shape.height)

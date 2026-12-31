@@ -34,6 +34,22 @@ eps  = epsilon_at(p.medium, 0.0, 0.0, 0.0, 10e9, 273.15)
 grid = voxelize(p; dx=0.1e-3, frequency=10e9, temperature=273.15)
 ```
 
+### CFD Raindrops (Optional)
+
+With Basilisk `qcc` or a running Docker/Podman engine (Linux containers):
+
+```julia
+using ParticleModels
+
+result = simulate_raindrop(4e-3; duration_s=0.02, output_dir="results")
+p = raindrop_snapshot(result)
+export_obj(joinpath(result.directory, "raindrop.obj"), p.shape)
+```
+
+The snapshot also works with the existing ADDA, FDTD and TransitionMatrices
+adapters. See the [Basilisk guide](docs/src/basilisk.md) for setup on Windows,
+macOS and Linux, WSL usage, and numerical limitations.
+
 ### Direct `TransitionMatrices.jl` Integration
 
 When `TransitionMatrices.jl` (`≥ v0.8`) is loaded, the package extension
@@ -88,6 +104,13 @@ with passive ``e^{-i\omega t}`` refractive-index normalization (``\operatorname{
   - OBJ, STL, and VTK mesh export; standalone SVG 2D/3D particle, voxel, mesh, and dielectric-curve rendering; mesh-volume, Rayleigh-sphere, and effective-medium endpoint validation helpers.
 
 ## References
+
+For software citations, see [`CITATION.cff`](CITATION.cff) and
+[`CITATION.bib`](CITATION.bib). When using the CFD raindrop workflow, also cite
+[Basilisk](https://basilisk.fr/) and [Popinet (2009)](https://doi.org/10.1016/j.jcp.2009.04.042)
+for the adaptive VOF method; cite [Popinet (2018)](https://doi.org/10.1146/annurev-fluid-122316-045034)
+for the surface-tension methods. Record the Basilisk source revision or archive
+hash used in the simulation.
 
 - H. J. Liebe, G. A. Hufford & T. Manabe, *A model for the complex permittivity of water at frequencies below 1 THz*, Int. J. Infrared Millimeter Waves **12**(7), 659–675 (1991), [doi:10.1007/BF01008897](https://doi.org/10.1007/BF01008897).
 - G. Hufford, *A model for the complex permittivity of ice at frequencies below 1 THz*, Int. J. Infrared Millimeter Waves **12**(7), 677–682 (1991), [doi:10.1007/BF01008898](https://doi.org/10.1007/BF01008898).
