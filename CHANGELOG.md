@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Optional Basilisk CFD backend for transient axisymmetric raindrops, with a
+  native, WSL, Docker or Podman runner and conversion of the final water shape
+  to a particle for ADDA, FDTD and TransitionMatrices.jl preprocessing.
+- Software and method citations for the optional CFD workflow in `CITATION.cff`
+  and `CITATION.bib`.
+
 ## [0.1.1] - 2026-12-11
 
 ### Added

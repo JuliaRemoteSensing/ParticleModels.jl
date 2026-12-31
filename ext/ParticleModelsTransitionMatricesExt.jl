@@ -37,6 +37,8 @@ function _shape_rmax(shape::ParticleModels.AbstractParticleShape)
         return shape.r0 * (1.0 + abs(shape.epsilon))
     elseif shape isa ParticleModels.BeardChuangRaindrop
         return maximum(ParticleModels.radius_at(shape, π * i / 180) for i in 0:180)
+    elseif shape isa ParticleModels.CFDRaindrop
+        return maximum(shape.radii)
     elseif shape isa ParticleModels.ConicalGraupel
         return max(shape.radius, shape.cone_height)
     elseif shape isa ParticleModels.FractalAggregate

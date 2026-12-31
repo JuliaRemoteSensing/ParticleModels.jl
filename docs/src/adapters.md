@@ -81,3 +81,8 @@ the raw branch).
   divergence-theorem `volume`, `surface_area`, and passive `refractive_index`.
   Pair with [`export_obj`](@ref), [`import_obj`](@ref), [`export_stl`](@ref), or [`export_vtk`](@ref)
   for external ray-tracing codes.
+
+## Basilisk CFD Input
+
+See the [Basilisk CFD guide](basilisk.md) for generating a raindrop with CFD and
+passing the resulting geometry to these electromagnetic adapters.

@@ -88,6 +88,13 @@ jobs:
             )
             s_grad = ParticleModels.to_transition_matrices_shape(p_grad)
             @test s_grad isa TransitionMatrices.AbstractShape
+            p_cfd = ParticleModels.Particle(
+                ParticleModels.CFDRaindrop([0.8e-3, 1.0e-3, 0.75e-3]),
+                ParticleModels.HomogeneousMedium(ParticleModels.water_permittivity()),
+            )
+            s_cfd = ParticleModels.to_transition_matrices_shape(p_cfd; frequency=10e9)
+            @test s_cfd isa TransitionMatrices.AbstractShape
+            @test TransitionMatrices.rmax(s_cfd) == 1.0e-3
             slv_sph = TransitionMatrices.recommend_solver(p_sph, λ; frequency=10e9, temperature=273.15)
             @test slv_sph isa TransitionMatrices.EBCM
             T_grad = TransitionMatrices.transition_matrix(p_grad, λ, TransitionMatrices.IITM(2, 6, 8, 8))
